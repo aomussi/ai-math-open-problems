@@ -1,5 +1,9 @@
-import Green88.Coarse
-import Green88.Power
+module
+
+public import Green88.Coarse
+public import Green88.Power
+
+@[expose] public section
 
 namespace Green88
 
@@ -60,13 +64,13 @@ private theorem group_volume {k : ℕ} {hk : 0 < k} {w r : Fin 3 → ℕ}
   unfold volume
   calc
     _ ≤ ∏ j : Fin 3, (if j = i then B.card * w j else w j) :=
-      Finset.prod_le_prod' fun j _ => bunch_projection_le hw hrw hr hB j
+      Finset.prod_le_prod fun j _ => bunch_projection_le hw hrw hr hB j
     _ = _ := by
       have he (j : Fin 3) : (if j = i then B.card * w j else w j) =
           (if j = i then B.card else 1) * w j := by split_ifs <;> simp
       simp_rw [he, Finset.prod_mul_distrib]
       congr 1
-      simpa only [Finset.mem_univ, if_true] using
+      simpa only [Finset.mem_univ, ite_true] using
         Finset.prod_ite_eq' Finset.univ i (fun _ => B.card)
 
 private theorem sum_light {α : Type*} (E : Finset α) (p q : α → ℝ) {A K θ : ℝ}
@@ -150,7 +154,7 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
     apply (div_le_one (by exact_mod_cast hw i)).2
     exact_mod_cast cell_projection_le hw hrw hr e i
   have hp (e : X) : 0 ≤ p e := Finset.prod_nonneg fun i _ => hu e i
-  have hp1 (e : X) : p e ≤ 1 := Finset.prod_le_one (fun i _ => hu e i) (fun i _ => hu1 e i)
+  have hp1 (e : X) : p e ≤ 1 := Finset.prod_le_one₀ (fun i _ => hu e i) (fun i _ => hu1 e i)
   have hind (T : Finset (Fin 3 → ℕ)) (hTS : T ⊆ S)
       (hle : ∀ i, (projection T i).card ≤ r i)
       (hs : ∃ i, (projection T i).card < r i) :
@@ -161,7 +165,7 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
     have htpos (i : Fin 3) : 0 < (projection T i).card :=
       Finset.card_pos.mpr ⟨x i, mem_projection.mpr ⟨x, hx, rfl⟩⟩
     have hvlt : volume (fun i => (projection T i).card) < volume r :=
-      Finset.prod_lt_prod (fun i _ => htpos i) (fun i _ => hle i)
+      Finset.prod_lt_prod₀ (fun i _ => htpos i) (fun i _ => hle i)
         (by obtain ⟨i, hi⟩ := hs; exact ⟨i, Finset.mem_univ _, hi⟩)
     obtain ⟨U, hU, hUr, hUc⟩ := compress (comparable_subset hTS hS)
     simpa only [hUc] using ih _ U hvlt hU hUr
@@ -172,7 +176,9 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
     have hpV : (volume fun i => (projection (box e) i).card : ℝ) = V * p e := by
       dsimp [V, p, u]
       rw [volume_cast, volume_cast, Finset.prod_div_distrib]
-      field_simp
+      have hwidth : (∏ i, (w i : ℝ)) ≠ 0 :=
+        (Finset.prod_pos fun i _ => by exact_mod_cast hw i).ne'
+      rw [mul_comm, div_mul_cancel₀ _ hwidth]
     rw [hpV, Real.mul_rpow hV.le (hp e), ← mul_assoc] at h
     exact h
   have weight_le (e : X) : weight e ≤ A := by
@@ -219,7 +225,7 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
     obtain ⟨j, hj⟩ : ∃ j : Fin 3, j ≠ i := by fin_cases i <;> decide
     have hTlt : (projection T j).card < r j := by
       have h := bunch_projection_le (hk := hk0) hw hrw hr hline j
-      rw [if_neg hj] at h
+      rw [ite_eq_right hj] at h
       exact h.trans_lt (hwr j)
     have hvol : (volume fun j => (projection T j).card : ℝ) ≤ (groupSize : ℝ) * V := by
       have h := group_volume (hk := hk0) hw hrw hr hline
@@ -262,7 +268,7 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
         exact hpH e (hR he)) hmark
     have hRs' : eta * R.card ≤ eta * (K / 32) := hRs.trans (by
       simpa only [Nat.cast_mul, Nat.cast_ofNat] using hCsmall)
-    exact (mul_le_mul_left eta_pos).mp hRs'
+    exact (mul_le_mul_iff_right₀ eta_pos).mp hRs'
   have hRsum : (∑ e ∈ R, weight e) ≤ A * (K / 32) := by
     calc
       _ ≤ ∑ _e ∈ R, A := Finset.sum_le_sum fun e _ => weight_le e
@@ -282,7 +288,7 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
   have ht : (S.card : ℝ) ≤ 3 * (A * (K / 32)) := by rw [hcard]; linarith
   have hwidth : V * (k : ℝ) ^ 3 ≤ 8 * (volume r : ℝ) := by
     have h (i : Fin 3) : (w i : ℝ) * k ≤ 2 * (r i : ℝ) := by exact_mod_cast hwk i
-    have hp := Finset.prod_le_prod (s := (Finset.univ : Finset (Fin 3)))
+    have hp := Finset.prod_le_prod₀ (s := (Finset.univ : Finset (Fin 3)))
       (f := fun i => (w i : ℝ) * k) (g := fun i => 2 * (r i : ℝ))
       (fun _ _ => by positivity) (fun i _ => h i)
     rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib] at hp
@@ -311,7 +317,7 @@ theorem rectangular {k C : ℕ} (hk : 2 ≤ k) {θ : ℝ}
     by_cases hlarge : ∀ i, k < t i
     · exact rectangular_step hk hlarge hθ hθ' hpow hC hCsmall hT ht
         (fun u U hlt hU hu => ih (volume u) (hvol ▸ hlt) u rfl U hU hu)
-    · push_neg at hlarge
+    · push Not at hlarge
       obtain ⟨q, hq⟩ := hlarge
       obtain ⟨i, j, l, hij, hij', hjl', hmin, hvol'⟩ := sorted_axes t
       have hc : (T.card : ℝ) ≤ (t i : ℝ) * t j := by exact_mod_cast card_le_two_sides hT ht hij

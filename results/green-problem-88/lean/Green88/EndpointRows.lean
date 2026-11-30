@@ -1,7 +1,11 @@
-import Green88.GridExponentWitness
-import Mathlib.Data.Prod.Lex
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Order.Interval.Finset.Nat
+module
+
+public import Green88.GridExponentWitness
+public import Mathlib.Order.Prod.Lex.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+public import Mathlib.Order.Interval.Finset.Nat
+
+@[expose] public section
 
 namespace Green88
 namespace EndpointRows
@@ -44,7 +48,7 @@ theorem matching_or_cover (s : Finset (ℕ × ℕ)) (k : ℕ) :
       ⟨Finset.mem_powerset.mpr (Finset.insert_subset hp hsub),
         extend hmatch.1 left, extend hmatch.2 right⟩
     have h' := hmax (insert p m) enlarged
-    rw [Finset.card_insert_of_not_mem np] at h'
+    rw [Finset.card_insert_of_notMem np] at h'
     omega
   let rows := s.filter fun p => p.1 ∈ m.image Prod.fst
   let cols := s.filter fun p => p.2 ∈ m.image Prod.snd

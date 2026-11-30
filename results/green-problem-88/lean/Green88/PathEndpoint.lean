@@ -1,5 +1,9 @@
-import Green88.FiniteComparison
-import Green88.GridExponent
+module
+
+public import Green88.FiniteComparison
+public import Green88.GridExponent
+
+@[expose] public section
 
 namespace Green88
 namespace ColoredTournament
@@ -33,7 +37,7 @@ theorem path_cap_with_stretch {m n : ℕ} (hm : 0 < m) (h : Feasible n m) :
   let e := (1 : ℝ) / (3 * gridExponent)
   have he : 0 ≤ e := by dsimp [e]; positivity
   have hxe : 3 * e = 1 / gridExponent := by dsimp [e]; field_simp
-  have hRe : gridExponent * e = 1 / 3 := by dsimp [e]; field_simp; ring
+  have hRe : gridExponent * e = 1 / 3 := by dsimp [e]; field_simp
   have hvol : R = (A : ℝ) * (n : ℝ) ^ (3 : ℕ) := by
     simp [R, r, volume, Fin.prod_univ_three]
     ring

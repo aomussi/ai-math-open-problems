@@ -1,7 +1,11 @@
-import Green88.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Powerset
+module
+
+public import Green88.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finset.Powerset
+
+@[expose] public section
 
 namespace Green88
 
@@ -95,7 +99,7 @@ theorem select_comparable {α : Type*} [LinearOrder α] [DecidableEq α] (L : �
           · subst b
             exact comparable_symm (hxy _ ha)
           · exact hcomp ha hb hne
-      · rw [Finset.card_insert_of_not_mem hTx, Nat.mul_succ]
+      · rw [Finset.card_insert_of_notMem hTx, Nat.mul_succ]
         rw [← Finset.card_sdiff_add_card_eq_card hB]
         exact Nat.add_le_add ht hBc
 

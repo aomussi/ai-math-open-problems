@@ -1,5 +1,9 @@
-import Green88.EndpointScales
-import Green88.PathEndpoint
+module
+
+public import Green88.EndpointScales
+public import Green88.PathEndpoint
+
+@[expose] public section
 
 namespace Green88
 namespace ColoredTournament

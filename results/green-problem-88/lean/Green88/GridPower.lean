@@ -1,5 +1,9 @@
-import Green88.GridCleaning
-import Mathlib.Algebra.Order.Floor.Semiring
+module
+
+public import Green88.GridCleaning
+public import Mathlib.Algebra.Order.Floor.Semiring
+
+@[expose] public section
 
 namespace Green88
 

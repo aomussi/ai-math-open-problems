@@ -1,5 +1,9 @@
-import Green88.GridExponentWitness
-import Green88.Sampling
+module
+
+public import Green88.GridExponentWitness
+public import Green88.Sampling
+
+@[expose] public section
 
 namespace Green88
 namespace EndpointSampling
@@ -42,12 +46,12 @@ private theorem constrained_count {I F : Type*} [Fintype I] [DecidableEq I]
     { toFun := fun f j => f.val j.val
       invFun := fun g =>
         ⟨fun j => if hj : j ∈ keys then value j else g ⟨j, Finset.mem_compl.mpr hj⟩,
-          fun j hj => dif_pos hj⟩
+          fun j hj => dite_eq_left hj⟩
       left_inv := fun f => Subtype.ext (funext fun j => by
         by_cases hj : j ∈ keys
         · simp [hj, f.prop j hj]
         · simp [hj])
-      right_inv := fun g => funext fun j => dif_neg (Finset.mem_compl.mp j.prop) }
+      right_inv := fun g => funext fun j => dite_eq_right (Finset.mem_compl.mp j.prop) }
   have he : eventCard (fun f : I → F => ∀ j ∈ keys, f j = value j) = Fintype.card T := by
     rw [Fintype.card_subtype]
     exact eventCard_filter _
@@ -106,14 +110,14 @@ private theorem many_candidates {I X : Type*} [Fintype X] (candidates : Finset I
         exact Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨hi, hpi⟩⟩
       have hm : (hits x).card ≤ (hits x).card * (hits x).card :=
         Nat.le_mul_of_pos_right _ ha
-      rw [if_pos h, Nat.cast_sub hm, Nat.cast_mul]
+      rw [ite_eq_left h, Nat.cast_sub hm, Nat.cast_mul]
       by_cases hsmall : (hits x).card = 1
       · simp [hsmall]
       have hb : (2 : ℝ) ≤ (hits x).card := by exact_mod_cast (show 2 ≤ (hits x).card by omega)
       nlinarith only [mul_nonneg (show 0 ≤ (hits x).card - (1 : ℝ) by linarith)
         (show 0 ≤ (hits x).card - (2 : ℝ) by linarith)]
     · have he : hits x = ∅ := by
-        apply Finset.eq_empty_iff_forall_not_mem.mpr
+        apply Finset.eq_empty_iff_forall_notMem.mpr
         intro i hi
         exact h ⟨i, (Finset.mem_filter.mp hi).1, (Finset.mem_filter.mp hi).2⟩
       simp [h, he]
@@ -370,7 +374,7 @@ theorem family_bound {I : Type*} (s : Finset I) {r w : Fin 3 → ℕ}
       _ ≤ ∑ i ∈ s, 4 * (eventCard (marked i) : ℝ) :=
         Finset.sum_le_sum (fun i hi => density i hi)
       _ ≤ _ := by rw [← Finset.mul_sum]; exact mul_le_mul_of_nonneg_left avg (by norm_num)
-  have hs := (mul_le_mul_right Npos).mp
+  have hs := (mul_le_mul_iff_of_pos_right Npos).mp
     (show (s.card : ℝ) * Fintype.card S ≤
         (4 * (boxMaximum R : ℝ)) * Fintype.card S by
       simpa only [mul_assoc, mul_comm, mul_left_comm] using total)
@@ -429,7 +433,7 @@ theorem family_bound {I : Type*} (s : Finset I) {r w : Fin 3 → ℕ}
     rw [Nat.cast_prod]
     calc
       _ ≤ ∏ j : Fin 3, 2 * ((r j : ℝ) / w j) :=
-        Finset.prod_le_prod (fun _ _ => by positivity) (fun j _ => by
+        Finset.prod_le_prod₀ (fun _ _ => by positivity) (fun j _ => by
           simpa only [mul_div_assoc] using bucket_bound j)
       _ = _ := by norm_num [Finset.prod_mul_distrib, Finset.prod_div_distrib, volume, Nat.cast_prod]
   have θpos : 0 ≤ gridExponent / 3 := by linarith [one_le_gridExponent]

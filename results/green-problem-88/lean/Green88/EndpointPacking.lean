@@ -1,5 +1,9 @@
-import Green88.EndpointSampling
-import Green88.EndpointRows
+module
+
+public import Green88.EndpointSampling
+public import Green88.EndpointRows
+
+@[expose] public section
 
 namespace Green88
 namespace EndpointPacking
@@ -274,7 +278,7 @@ theorem small_mass {I : Type*} {r : Fin 3 → ℕ} (B : Blocks I r) (s : Finset 
     B.coords B.plane
     (fun i _ _ hx => (Finset.mem_Ico.mp hx).2.trans_le (B.fit i))
     (fun i _ => B.planar_fit i)
-    (fun i _ => by simpa [coords_card] using B.width_pos i)
+    (fun i _ => by simpa [coords_card] using Nat.succ_le_of_lt (B.width_pos i))
     (fun i hi => by simpa using (sized i hi).1)
     (fun _ _ _ _ _ _ _ => ⟨fun h => (Nat.lt_irrefl _ h).elim, fun h => (Nat.lt_irrefl _ h).elim⟩)
     (fun i _ j _ hn x hx u hu y hy v hv =>

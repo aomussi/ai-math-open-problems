@@ -1,4 +1,8 @@
-import Green88.SparseGrid
+module
+
+public import Green88.SparseGrid
+
+@[expose] public section
 
 namespace Green88
 
@@ -179,6 +183,6 @@ theorem clean_grid {n k s t : ℕ} (hk : 0 < k) (ht : 0 < t)
       _ ≤ ∑ _d : I, B := Finset.sum_le_sum fun d _ => hb d
       _ = _ := by simp [I, Fintype.card_prod, nsmul_eq_mul]
     rw [hcard]
-    exact add_le_add_left (hremoved.trans hsum) _
+    exact add_le_add le_rfl (hremoved.trans hsum)
 
 end Green88

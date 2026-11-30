@@ -1,4 +1,8 @@
-import Green88.TournamentStrict
+module
+
+public import Green88.TournamentStrict
+
+@[expose] public section
 
 namespace Green88
 
@@ -89,8 +93,11 @@ private theorem boxSize_permute {r : Fin 3 → ℕ} {m : ℕ} (h : BoxSize r m) 
     obtain ⟨q, hq, rfl⟩ := Finset.mem_map.mp hy
     have shift {p q : Fin 3 → ℕ} (h : TwoLess p q) : TwoLess (f p) (f q) := by
       obtain ⟨i, j, hij, hi, hj⟩ := h
-      exact ⟨e.symm i, e.symm j, e.symm.injective.ne hij,
-        by simpa [f] using hi, by simpa [f] using hj⟩
+      refine ⟨e.symm i, e.symm j, e.symm.injective.ne hij, ?_, ?_⟩
+      · change p (e (e.symm i)) < q (e (e.symm i))
+        simpa using hi
+      · change p (e (e.symm j)) < q (e (e.symm j))
+        simpa using hj
     exact (hS hp hq (fun eq => hne (congrArg f eq))).imp shift shift
   · intro x hx i
     obtain ⟨p, hp, rfl⟩ := Finset.mem_map.mp hx
@@ -112,6 +119,7 @@ theorem boxMaximum_cube_le (r : Fin 3 → ℕ) :
     rw [pow_succ, pow_two]
     exact Nat.mul_le_mul ((Nat.mul_le_mul_left _ hs).trans (boxMaximum_mul r s)) ht
   have h := hleft.trans (boxMaximum_mul (fun i => r i * s i) t)
+  change boxMaximum r ^ 3 ≤ boxMaximum (fun _ => volume r)
   simpa only [hvol] using h
 
 namespace ColoredTournament
@@ -154,7 +162,7 @@ theorem Feasible.mono_order {n m k : ℕ} (h : Feasible n m) (hk : k ≤ m) : Fe
   refine ⟨U, (U.maxPathLength_le_iff).mpr ?_⟩
   intro i p hp
   have hmap : DirectedPath (T.avoid i) (p.map inj) :=
-    ⟨hp.1.map inj.injective, (List.chain'_map inj).mpr hp.2⟩
+    ⟨hp.1.map inj.injective, (List.isChain_map inj).mpr hp.2⟩
   simpa using T.maxPathLength_le_iff.mp hT i _ hmap
 
 theorem Feasible.le_square {n m : ℕ} (h : Feasible n m) : m ≤ n ^ 2 := by
@@ -168,7 +176,9 @@ theorem Feasible.le_square {n m : ℕ} (h : Feasible n m) : m ≤ n ^ 2 := by
     · have h := (T.maxPathLength_pos hp).trans_le hT
       omega
     · omega
-  have h : n ^ 2 = n := by interval_cases n <;> decide
+  have h : n ^ 2 = n := by
+    have hsmall : n = 0 ∨ n = 1 := by omega
+    rcases hsmall with rfl | rfl <;> decide
   simpa only [h] using hn'
 
 /-- `H(n)`, the largest order with all three simple path lengths bounded by `n`. -/

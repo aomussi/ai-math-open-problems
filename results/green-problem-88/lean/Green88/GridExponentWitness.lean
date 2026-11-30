@@ -1,4 +1,8 @@
-import Green88.GridExponent
+module
+
+public import Green88.GridExponent
+
+@[expose] public section
 
 namespace Green88
 
@@ -50,7 +54,7 @@ theorem gridExponent_gt_303_div_200 : (303 / 200 : ℝ) < gridExponent := by
     (hm.trans (gridMaximum_le_rpow 9))
   norm_num only [Nat.cast_ofNat] at hθ
   rw [Real.log_rpow (by positivity)] at hθ
-  apply (mul_lt_mul_right (Real.log_pos (by norm_num : (1 : ℝ) < 9))).mp
+  apply (mul_lt_mul_iff_of_pos_right (Real.log_pos (by norm_num : (1 : ℝ) < 9))).mp
   norm_num only [Nat.cast_ofNat] at hlog
   linarith
 

@@ -1,6 +1,10 @@
-import Green88.EndpointPacking
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecificLimits.Basic
+module
+
+public import Green88.EndpointPacking
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.SpecificLimits.Basic
+
+@[expose] public section
 
 namespace Green88
 namespace EndpointPacking
@@ -243,9 +247,9 @@ theorem exists_mass_bound {c : ℝ} (hc : 0 < c) :
       _ ≤ _ := estimate
       _ ≤ 64 * ((V ^ θ / (c / 128) ^ θ) * (n : ℝ) ^ (-γ)) +
           256 * ((V ^ θ / (c / 64) ^ θ) * (n : ℝ) ^ (-γ)) := by
-        simpa only [mul_assoc] using
-          add_le_add (mul_le_mul_of_nonneg_left d (by norm_num : (0 : ℝ) ≤ 64))
-            (mul_le_mul_of_nonneg_left t (by norm_num : (0 : ℝ) ≤ 256))
+        rw [mul_assoc (64 : ℝ), mul_assoc (256 : ℝ)]
+        exact add_le_add (mul_le_mul_of_nonneg_left d (by norm_num : (0 : ℝ) ≤ 64))
+          (mul_le_mul_of_nonneg_left t (by norm_num : (0 : ℝ) ≤ 256))
       _ = _ := by rw [pow_eq]; dsimp [K]; ring
   have geom : (∑ h ∈ levels, ratio ^ h) ≤ (1 - ratio)⁻¹ := by
     rw [← tsum_geometric_of_lt_one ratio_pos.le ratio_lt]

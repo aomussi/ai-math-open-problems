@@ -1,6 +1,10 @@
-import Green88.Rectangle
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Logic.Equiv.Fin.Basic
+module
+
+public import Green88.Rectangle
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Logic.Equiv.Fin.Basic
+
+@[expose] public section
 
 namespace Green88
 
@@ -56,7 +60,9 @@ theorem tensor_power {n : ℕ} {S : Finset (Fin 3 → Fin n)} (hS : PairwiseComp
   induction t with
   | zero =>
       let u : Fin 3 → Fin (n ^ 0) := fun _ => ⟨0, by simp⟩
-      exact ⟨{u}, by simp [PairwiseComparable], by simp⟩
+      refine ⟨{u}, ?_, by rw [Finset.card_singleton, pow_zero]⟩
+      intro x hx y hy hne
+      exact False.elim (hne ((Finset.mem_singleton.mp hx).trans (Finset.mem_singleton.mp hy).symm))
   | succ t ih =>
       rw [pow_succ, pow_succ]
       obtain ⟨U, hU, hcard⟩ := ih

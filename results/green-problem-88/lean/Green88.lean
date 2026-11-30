@@ -1,8 +1,10 @@
-import Green88.Theorem
-import Green88.Modular
-import Green88.HigherDimension
-import Green88.ColorAvoiding
-import Green88.GeneralColorAvoiding
-import Green88.ReciprocalExponents
-import Green88.PathEndpoint
-import Green88.RectangularEndpoint
+module
+
+public import Green88.Theorem
+public import Green88.Modular
+public import Green88.HigherDimension
+public import Green88.ColorAvoiding
+public import Green88.GeneralColorAvoiding
+public import Green88.ReciprocalExponents
+public import Green88.PathEndpoint
+public import Green88.RectangularEndpoint

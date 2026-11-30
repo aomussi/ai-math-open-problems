@@ -1,6 +1,10 @@
-import Green88.Budget
-import Green88.Rectangle
-import Mathlib.Tactic.GCongr
+module
+
+public import Green88.Budget
+public import Green88.Rectangle
+public import Mathlib.Tactic.GCongr
+
+@[expose] public section
 
 namespace Green88
 

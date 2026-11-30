@@ -1,6 +1,10 @@
-import Green88.DirectedPaths
-import Green88.Theorem
-import Mathlib.Data.Fin.VecNotation
+module
+
+public import Green88.DirectedPaths
+public import Green88.Theorem
+public import Mathlib.Data.Fin.VecNotation
+
+@[expose] public section
 
 namespace Green88
 
@@ -33,7 +37,7 @@ theorem avoid_recolor (e : Fin 3 ≃ Fin 3) (i : Fin 3) :
     (T.recolor e).avoid i = T.avoid (e.symm i) := by
   funext a b
   apply propext
-  have h : e (T.color a b) = i ↔ T.color a b = e.symm i := e.apply_eq_iff_eq_symm_apply
+  have h : e (T.color a b) = i ↔ T.color a b = e.symm i := e.eq_symm_apply.symm
   exact and_congr_right fun _ => not_congr h
 
 private theorem pairwise_direction {R : V → V → Prop} {l : List V}
@@ -93,19 +97,21 @@ theorem level_paths [Fintype V] (f : V → ℕ) :
     obtain ⟨k, j, hj, ea, eb⟩ := h
     have fa := (hp k).2 a |>.mp (ea ▸ List.get_mem ..)
     have fb := (hp k).2 b |>.mp (eb ▸ List.get_mem ..)
-    have edge := List.chain'_iff_get.mp (hp k).1.2 j hj
+    have edge : T.edge ((paths k).get ⟨j, by omega⟩)
+        ((paths k).get ⟨j + 1, by omega⟩) :=
+      List.isChain_iff_getElem.mp (hp k).1.2 j (by omega)
     rw [ea, eb] at edge
     refine ⟨edge, fa.trans fb.symm, ?_⟩
     change (paths (f a)).idxOf a < (paths (f b)).idxOf b
     rw [fa, fb, ← ea, ← eb]
-    simp only [List.get_eq_getElem, List.idxOf_getElem (hp k).1.1]
+    simp only [List.get_eq_getElem, List.Nodup.idxOf_getElem (hp k).1.1]
     omega
   refine ⟨P, acyclic_of_increasing (f := rank) fun a b h => (edgeData a b h).2.2,
     fun a b h => ⟨(edgeData a b h).1, (edgeData a b h).2.1⟩, ?_⟩
   intro a b hne he
-  have chain : (paths (f a)).Chain' P :=
-    List.chain'_iff_get.mpr fun j hj => ⟨f a, j, hj, rfl, rfl⟩
-  have pairs := List.chain'_iff_pairwise.mp (chain.imp fun _ _ h => TransGen.single h)
+  have chain : (paths (f a)).IsChain P :=
+    List.isChain_iff_getElem.mpr fun j hj => ⟨f a, j, by omega, rfl, rfl⟩
+  have pairs := List.isChain_iff_pairwise.mp (chain.imp fun _ _ h => TransGen.single h)
   exact pairwise_direction pairs ((hp _).2 a |>.mpr rfl) ((hp _).2 b |>.mpr he.symm) hne
 
 theorem acyclic_across_levels {α : Type*} [Preorder α] {f : V → α} {P Q : V → V → Prop}
@@ -207,8 +213,8 @@ private theorem label_zero [Fintype V] (ha : Acyclic (T.avoid 0)) {n : Fin 3 →
     apply comparable_from_sections
     · intro hh
       rcases hPtotal a b hne hh with h | h
-      · exact Or.inl ⟨reach_lt inc1 (h.mono P_H1), reach_lt inc2 (h.mono P_H2)⟩
-      · exact Or.inr ⟨reach_lt inc1 (h.mono P_H1), reach_lt inc2 (h.mono P_H2)⟩
+      · exact Or.inl ⟨reach_lt inc1 (TransGen.mono P_H1 _ _ h), reach_lt inc2 (TransGen.mono P_H2 _ _ h)⟩
+      · exact Or.inr ⟨reach_lt inc1 (TransGen.mono P_H1 _ _ h), reach_lt inc2 (TransGen.mono P_H2 _ _ h)⟩
     · intro hh
       have increase {a b : V} (he : T.edge a b) (e : h1 a = h1 b) :
           h0 a < h0 b ∧ h2 a < h2 b :=
@@ -348,9 +354,9 @@ theorem rectangular_path_power :
   obtain ⟨θ, hθ, hθ', hrect⟩ := rectangular_exponent
   refine ⟨θ, hθ, hθ', ?_⟩
   intro m G ha
-  obtain ⟨S, hS, hr, hc⟩ := G.comparable_rectangle ha
+  obtain ⟨S, hS, hr, hc⟩ := G.comparable_rectangle ha (n := G.pathLength)
     (fun i => longest_bound (G.avoid i))
-  simpa [hc] using hrect _ S hS hr
+  simpa only [hc, Fintype.card_fin] using hrect G.pathLength S hS hr
 
 /-- One color can be avoided on a path with a power saving over the square-root bound. -/
 theorem color_avoiding_power :
@@ -365,7 +371,7 @@ theorem color_avoiding_power :
   have hθ3 : 0 < 3 * θ := by positivity
   have hv : volume G.pathLength ≤ L ^ 3 := by
     have hp : volume G.pathLength ≤ volume (fun _ => L) :=
-      Finset.prod_le_prod' fun i _ => G.pathLength_le_max i
+      Finset.prod_le_prod fun i _ => G.pathLength_le_max i
     simpa [volume, Finset.prod_const] using hp
   have hv' : (volume G.pathLength : ℝ) ≤ (L : ℝ) ^ (3 : ℕ) := by exact_mod_cast hv
   have hm : (m : ℝ) ≤ (L : ℝ) ^ (3 * θ) := calc
@@ -390,7 +396,7 @@ theorem induced_path_bound (s : Finset V) (i : Fin 3) {n : ℕ}
     (hb : PathBound (T.avoid i) n) : PathBound ((T.induced s).avoid i) n := by
   intro l hl
   have hmap : DirectedPath (T.avoid i) (l.map Subtype.val) :=
-    ⟨hl.1.map Subtype.val_injective, (List.chain'_map Subtype.val).mpr hl.2⟩
+    ⟨hl.1.map Subtype.val_injective, (List.isChain_map Subtype.val).mpr hl.2⟩
   simpa only [List.length_map] using hb _ hmap
 
 /-- The exponent saving with a factor b if one color deletion's vertex set

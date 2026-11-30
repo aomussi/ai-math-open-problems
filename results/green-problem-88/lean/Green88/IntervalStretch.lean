@@ -1,6 +1,10 @@
-import Green88.IntervalEmbedding
-import Green88.PathBudget
-import Green88.DepthFirst
+module
+
+public import Green88.IntervalEmbedding
+public import Green88.PathBudget
+public import Green88.DepthFirst
+
+@[expose] public section
 
 namespace Green88
 
@@ -25,13 +29,13 @@ private def join {V : Type*} [DecidableEq V] {E : V → V → Prop} {left right 
       (u ∈ left ∧ v ∈ left ∧ P.block u = P.block v) ∨
         (u ∈ right ∧ v ∈ right ∧ Q.block u = Q.block v) := by
     rcases Finset.mem_union.mp hu with hu | hu <;> rcases Finset.mem_union.mp hv with hv | hv
-    · simp only [tag, if_pos hu, if_pos hv] at h
+    · simp only [tag, ite_eq_left hu, ite_eq_left hv] at h
       exact Or.inl ⟨hu, hv, by omega⟩
-    · simp only [tag, if_pos hu, if_neg (notLeft hv)] at h
+    · simp only [tag, ite_eq_left hu, ite_eq_right (notLeft hv)] at h
       omega
-    · simp only [tag, if_neg (notLeft hu), if_pos hv] at h
+    · simp only [tag, ite_eq_right (notLeft hu), ite_eq_left hv] at h
       omega
-    · simp only [tag, if_neg (notLeft hu), if_neg (notLeft hv)] at h
+    · simp only [tag, ite_eq_right (notLeft hu), ite_eq_right (notLeft hv)] at h
       exact Or.inr ⟨hu, hv, by omega⟩
   refine ⟨tag, a, b, ?_, ?_, ?_, ?_⟩
   · intro v hv
@@ -116,7 +120,7 @@ private theorem log_nat_nonneg (n : ℕ) : 0 ≤ Real.log (n : ℝ) := by
 
 private theorem lossRate_mono (A : ℕ) {s t : ℕ} (h : s ≤ t) : lossRate A s ≤ lossRate A t := by
   unfold lossRate
-  apply add_le_add_left
+  apply add_le_add_right
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   by_cases hz : s = 0
   · simpa [hz] using log_nat_nonneg t
@@ -186,7 +190,7 @@ private theorem retainIntervals {Width : ℕ → ℕ → Prop}
           have nest := el v (hwl hv)
           change A * I.start v ≤ (if v ∈ wl then JL.start v else JR.start v) ∧
             (if v ∈ wl then JL.stop v else JR.stop v) ≤ A * I.stop v
-          simp only [if_pos hv]
+          simp only [ite_eq_left hv]
           exact ⟨(Nat.mul_le_mul_left A nest.1).trans bounds.1,
             bounds.2.trans (Nat.mul_le_mul_left A nest.2)⟩
         · have bounds := Lr v hv
@@ -194,7 +198,7 @@ private theorem retainIntervals {Width : ℕ → ℕ → Prop}
           have hn : v ∉ wl := fun hm => (Finset.disjoint_left.mp hwdis) hm hv
           change A * I.start v ≤ (if v ∈ wl then JL.start v else JR.start v) ∧
             (if v ∈ wl then JL.stop v else JR.stop v) ≤ A * I.stop v
-          simp only [if_neg hn]
+          simp only [ite_eq_right hn]
           exact ⟨(Nat.mul_le_mul_left A nest.1).trans bounds.1,
             bounds.2.trans (Nat.mul_le_mul_left A nest.2)⟩
     rcases s.eq_empty_or_nonempty with rfl | hnonempty

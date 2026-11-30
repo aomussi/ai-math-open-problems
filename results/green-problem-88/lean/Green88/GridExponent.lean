@@ -1,5 +1,9 @@
-import Green88.ExtremalFunctions
-import Mathlib.Data.Nat.Log
+module
+
+public import Green88.ExtremalFunctions
+public import Mathlib.Data.Nat.Log
+
+@[expose] public section
 
 namespace Green88
 
@@ -13,7 +17,7 @@ noncomputable def logRatio (f : ℕ → ℕ) (n : ℕ) : ℝ :=
 private def gridRatios : Set ℝ := (logRatio gridMaximum) '' Set.Ici 2
 
 /-- The optimal grid exponent, defined by the supremum over all sides at least two. -/
-noncomputable def gridExponent : ℝ := sSup gridRatios
+noncomputable def gridExponent : ℝ := sSup ((logRatio gridMaximum) '' Set.Ici 2)
 
 theorem log_nat_pos {n : ℕ} (hn : 2 ≤ n) : 0 < Real.log (n : ℝ) :=
   Real.log_pos (by exact_mod_cast (show 1 < n by omega))
@@ -65,7 +69,11 @@ theorem gridMaximum_le_rpow (n : ℕ) : (gridMaximum n : ℝ) ≤ (n : ℝ) ^ gr
     rw [← Real.log_rpow hp] at h
     exact le_of_not_gt (fun hlt =>
       (not_lt_of_ge h) (Real.log_lt_log (Real.rpow_pos_of_pos hp _) hlt))
-  · interval_cases n <;> (simp <;> positivity)
+  · have hsmall : n = 0 ∨ n = 1 := by omega
+    rcases hsmall with rfl | rfl
+    · simp
+      positivity
+    · simp
 
 theorem log_nat_tendsto : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
   Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop

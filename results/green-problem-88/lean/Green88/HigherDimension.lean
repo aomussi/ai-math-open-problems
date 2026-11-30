@@ -1,5 +1,9 @@
-import Green88.Theorem
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+module
+
+public import Green88.Theorem
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+
+@[expose] public section
 
 namespace Green88
 
@@ -62,8 +66,8 @@ private theorem fiber_twoLess {q r N : ℕ} (hr : 2 ≤ r) (hq : r < q)
   obtain ⟨i, j, hne, hi, hj⟩ := bad
   have hc : (insert (cast i) (insert (cast j) used)).card ≤ r + 1 := by
     simpa using Finset.card_le_univ (insert (cast i) (insert (cast j) used))
-  rw [Finset.card_insert_of_not_mem (by simp [cast.injective.ne hne, absent i hi]),
-    Finset.card_insert_of_not_mem (absent j hj)] at hc
+  rw [Finset.card_insert_of_notMem (by simp [cast.injective.ne hne, absent i hi]),
+    Finset.card_insert_of_notMem (absent j hj)] at hc
   omega
 
 /-- The exact fiber reduction for higher-dimensional comparable sets.

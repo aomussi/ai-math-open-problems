@@ -1,5 +1,9 @@
-import Green88.FiniteComparison
-import Green88.GridExponent
+module
+
+public import Green88.FiniteComparison
+public import Green88.GridExponent
+
+@[expose] public section
 
 namespace Green88
 namespace ColoredTournament

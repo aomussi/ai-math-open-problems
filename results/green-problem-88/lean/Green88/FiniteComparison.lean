@@ -1,5 +1,9 @@
-import Green88.ExtremalFunctions
-import Green88.IntervalStretch
+module
+
+public import Green88.ExtremalFunctions
+public import Green88.IntervalStretch
+
+@[expose] public section
 
 namespace Green88
 

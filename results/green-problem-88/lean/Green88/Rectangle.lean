@@ -1,6 +1,10 @@
-import Green88.Basic
-import Mathlib.Data.Finset.Sort
-import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+module
+
+public import Green88.Basic
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+
+@[expose] public section
 
 namespace Green88
 

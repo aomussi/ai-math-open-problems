@@ -1,4 +1,8 @@
-import Green88.ColorAvoiding
+module
+
+public import Green88.ColorAvoiding
+
+@[expose] public section
 
 namespace Green88
 
@@ -74,8 +78,8 @@ private theorem monochromatic_blocks_zero (block : V → ℕ) {L : ℕ}
   have h0color {a b : V} (ne : a ≠ b) (hh : x0 a = x0 b) (he : T.edge a b) : T.color a b = 0 := by
     by_cases hblock : block a = block b
     · rcases hPtotal a b ne hblock with h | h
-      · exact (ne_of_lt (reach_lt inc0 (h.mono fun _ _ => Or.inl))) hh |>.elim
-      · exact (ne_of_gt (reach_lt inc0 (h.mono fun _ _ => Or.inl))) hh |>.elim
+      · exact (ne_of_lt (reach_lt inc0 (TransGen.mono (fun _ _ => Or.inl) _ _ h))) hh |>.elim
+      · exact (ne_of_gt (reach_lt inc0 (TransGen.mono (fun _ _ => Or.inl) _ _ h))) hh |>.elim
     · apply Classical.byContradiction
       intro hn
       exact (ne_of_lt (inc0 a b (Or.inr ⟨⟨he, hn⟩, hblock⟩))) hh
@@ -127,14 +131,14 @@ private theorem monochromatic_blocks_zero (block : V → ℕ) {L : ℕ}
   apply comparable_from_sections
   · intro hh
     have up {a b : V} (h : TransGen Q a b) : height H1 a < height H1 b ∧ height H2 a < height H2 b :=
-      ⟨reach_lt inc1 (h.mono fun a b h => into1 a b (Or.inl h)),
-        reach_lt inc2 (h.mono fun a b h => into2 a b (Or.inl h))⟩
+      ⟨reach_lt inc1 (TransGen.mono (fun a b h => into1 a b (Or.inl h)) _ _ h),
+        reach_lt inc2 (TransGen.mono (fun a b h => into2 a b (Or.inl h)) _ _ h)⟩
     exact (hQtotal a b hab hh).imp up up
   · intro hh
     by_cases same : block a = block b
     · have up {a b : V} (h : TransGen P a b) : x0 a < x0 b ∧ height H2 a < height H2 b :=
-        ⟨reach_lt inc0 (h.mono fun _ _ => Or.inl),
-          reach_lt inc2 (h.mono fun a b h => into2 a b (Or.inr (Or.inl h)))⟩
+        ⟨reach_lt inc0 (TransGen.mono (fun _ _ => Or.inl) _ _ h),
+          reach_lt inc2 (TransGen.mono (fun a b h => into2 a b (Or.inr (Or.inl h))) _ _ h)⟩
       exact (hPtotal a b hab same).imp up up
     · have up {a b : V} (he : T.edge a b) (hf : height H1 a = height H1 b)
           (hd : block a ≠ block b) : x0 a < x0 b ∧ height H2 a < height H2 b := by

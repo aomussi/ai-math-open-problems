@@ -1,5 +1,9 @@
-import Green88.BlockCliques
-import Mathlib.Data.Fintype.Option
+module
+
+public import Green88.BlockCliques
+public import Mathlib.Data.Fintype.Option
+
+@[expose] public section
 
 namespace Green88
 
@@ -22,7 +26,7 @@ theorem two_le_maxPathLength {m : ℕ} (T : ColoredTournament (Fin m)) (hm : 1 <
       generalize T.color a b = c
       fin_cases c <;> decide
     have hp : DirectedPath (T.avoid i) [a, b] :=
-      ⟨by simp [hne], List.chain'_pair.mpr ⟨he, hi⟩⟩
+      ⟨by simp [hne], List.isChain_pair.mpr ⟨he, hi⟩⟩
     exact (longest_bound _ _ hp).trans (T.pathLength_le_max i)
   exact (T.total a b hab).elim (path hab) (path hab.symm)
 
@@ -33,7 +37,7 @@ theorem card_lt_path_square {m L : ℕ} (T : ColoredTournament (Fin m)) (hL : 1 
   obtain ⟨H0, _, sub0, ac0, sat0⟩ :=
     extend_acyclic (E := fun _ _ : Fin m => False) (F := T.avoid 0)
       (fun _ _ h => h.elim) (fun _ h => by
-        have hn := h.mono (p := fun a b : Fin m => (a : ℕ) < b) fun _ _ h => h.elim
+        have hn := TransGen.mono (p := fun a b : Fin m => (a : ℕ) < b) (fun _ _ h => h.elim) _ _ h
         exact (lt_irrefl _) (reach_lt (f := fun a : Fin m => a.val) (fun _ _ h => h) hn))
       (fun a h => T.loopless a h.1)
   let h0 := height H0
@@ -121,9 +125,9 @@ theorem card_lt_path_square {m L : ℕ} (T : ColoredTournament (Fin m)) (hL : 1 
       have inc1 (a b : Fin m) (he : H1 a b) : height H1 a < height H1 b := height_lt ac1 he
       have inc2 (a b : Fin m) (he : H2 a b) : height H2 a < height H2 b := height_lt ac2 he
       have lt1 : (pair (vertex a)).1 < (pair (vertex b)).1 :=
-        rank_lt H1 bnd1 (reach_lt inc1 (hr.mono into1))
+        rank_lt H1 bnd1 (reach_lt inc1 (TransGen.mono into1 _ _ hr))
       have lt2 : (pair (vertex a)).2 < (pair (vertex b)).2 :=
-        rank_lt H2 bnd2 (reach_lt inc2 (hr.mono into2))
+        rank_lt H2 bnd2 (reach_lt inc2 (TransGen.mono into2 _ _ hr))
       rw [hvertex a, hvertex b] at lt1 lt2
       exact never lt1 lt2
     exact (totalP _ _ hne same).elim upwards upwards

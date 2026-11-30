@@ -1,6 +1,10 @@
-import Green88.GridPower
-import Green88.TournamentGrid
-import Green88.TournamentStrict
+module
+
+public import Green88.GridPower
+public import Green88.TournamentGrid
+public import Green88.TournamentStrict
+
+@[expose] public section
 
 namespace Green88
 namespace ColoredTournament

@@ -1,6 +1,10 @@
-import Green88.BlockCliques
-import Green88.DepthFirst
-import Green88.GridCleaning
+module
+
+public import Green88.BlockCliques
+public import Green88.DepthFirst
+public import Green88.GridCleaning
+
+@[expose] public section
 
 namespace Green88
 
@@ -26,7 +30,7 @@ private theorem common_blocks {m L : ℕ} (T : ColoredTournament (Fin m)) (hL : 
       ⟨i, Finset.mem_univ _, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hm⟩⟩)
   have hcost (i : Fin 3) : 12 * ((Finset.univ : Finset (Fin m)) \ keep i).card ≤ m := by
     have h := hbudget i
-    rw [Finset.card_sdiff (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin]
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin]
     simp only [Finset.card_univ, Fintype.card_fin] at h
     refine Nat.le_of_mul_le_mul_right (c := L) ?_ hL
     simpa only [Nat.mul_assoc, Nat.mul_comm 12] using h

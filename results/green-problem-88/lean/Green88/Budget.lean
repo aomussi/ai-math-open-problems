@@ -1,8 +1,12 @@
-import Green88.Selection
-import Mathlib.Analysis.MeanInequalities
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Algebra.BigOperators.Fin
+module
+
+public import Green88.Selection
+public import Mathlib.Analysis.MeanInequalities
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Algebra.BigOperators.Fin
+
+@[expose] public section
 
 namespace Green88
 
@@ -21,7 +25,7 @@ theorem charge_lines {α : Type*} [DecidableEq α] (L : ℕ) (hL : 0 < L)
   | _ E ih =>
     by_cases hf : ∀ x ∈ E, ∀ i, (line E x i).card ≤ L
     · exact ⟨E, Finset.Subset.rfl, hf, by simp⟩
-    push_neg at hf
+    push Not at hf
     obtain ⟨x, _, i, hx⟩ := hf
     obtain ⟨B, hB, hBc⟩ := Finset.exists_subset_card_eq hx.le
     have hBsub : B ⊆ E := fun _ he => (mem_line.mp (hB he)).1

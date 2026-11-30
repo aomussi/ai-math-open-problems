@@ -1,9 +1,13 @@
-import Green88.Rectangle
-import Green88.Selection
-import Green88.Sampling
-import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.GCongr
+module
+
+public import Green88.Rectangle
+public import Green88.Selection
+public import Green88.Sampling
+public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Tactic.GCongr
+
+@[expose] public section
 
 namespace Green88
 
@@ -90,7 +94,7 @@ theorem card_offsets {k : ℕ} {hk : 0 < k} {w r : Fin 3 → ℕ}
     obtain ⟨hle, hlt⟩ := cell_interval hw hrw hr hp i
     exact ⟨⟨p i - (e i).val * w i, by omega⟩, by
       apply Finset.mem_filter.mpr
-      exact ⟨Finset.mem_univ _, by simpa only [Nat.add_sub_of_le hle] using hx⟩,
+      exact ⟨Finset.mem_univ _, by rw [Nat.add_sub_of_le hle]; exact mem_projection.mpr ⟨p, hp, rfl⟩⟩,
       Nat.add_sub_of_le hle⟩
 
 theorem occurs_bound_of_sections {k : ℕ} (hk : 0 < k) (w : Fin 3 → ℕ)
@@ -196,7 +200,7 @@ theorem bunch_projection_le {k : ℕ} {hk : 0 < k} {w r : Fin 3 → ℕ}
     (hB : ∀ e ∈ B, ∀ j : Fin 3, j ≠ i → x j = e j) (j : Fin 3) :
     (projection (bunch hk w S B) j).card ≤ (if j = i then B.card * w j else w j) := by
   by_cases h : j = i
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     have hsub : projection (bunch hk w S B) j ⊆
         B.biUnion (fun e => projection (cell hk w S e) j) := by
       intro y hy
@@ -209,7 +213,7 @@ theorem bunch_projection_le {k : ℕ} {hk : 0 < k} {w r : Fin 3 → ℕ}
       _ ≤ ∑ e ∈ B, (projection (cell hk w S e) j).card := Finset.card_biUnion_le
       _ ≤ ∑ _e ∈ B, w j := Finset.sum_le_sum fun e _ => cell_projection_le hw hrw hr e j
       _ = _ := by simp
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     have hsub : projection (bunch hk w S B) j ⊆
         Finset.Ico ((x j).val * w j) ((x j).val * w j + w j) := by
       intro y hy

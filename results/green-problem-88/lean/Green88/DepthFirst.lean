@@ -1,7 +1,11 @@
-import Green88.DirectedPaths
-import Mathlib.Data.Finset.Card
-import Lean.Elab.Tactic.Omega
-import Aesop
+module
+
+public import Green88.DirectedPaths
+public import Mathlib.Data.Finset.Card
+public import Lean.Elab.Tactic.Omega
+public import Aesop
+
+@[expose] public section
 
 namespace Green88
 namespace DirectedPath
@@ -25,7 +29,7 @@ private theorem Frontier.push {E : V → V → Prop} {s done unseen : Finset V} 
     Frontier E s done (v :: stack) (unseen.erase v) := by
   have hvStack : v ∉ stack := fun hm => h.stack_unseen v hm hv
   have hvDone : v ∉ done := fun hm => h.done_unseen v hm hv
-  refine ⟨⟨List.nodup_cons.mpr ⟨hvStack, h.path.1⟩, h.path.2.cons' next⟩,
+  refine ⟨⟨List.nodup_cons.mpr ⟨hvStack, h.path.1⟩, h.path.2.cons next⟩,
     ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x
     rw [h.cover x, List.mem_cons, Finset.mem_erase]
@@ -64,7 +68,7 @@ private theorem Frontier.pop {E : V → V → Prop} {s done unseen : Finset V} {
     · exact h.done_unseen x hx hh
   · exact fun x hx => h.stack_unseen x (List.mem_cons_of_mem _ hx)
   · have hs := h.size
-    rw [Finset.card_insert_of_not_mem hv]
+    rw [Finset.card_insert_of_notMem hv]
     simp only [List.length_cons] at hs
     omega
   · intro a ha b hb
@@ -110,7 +114,7 @@ private theorem finish_cut {E : V → V → Prop} {s : Finset V} {k : ℕ} (hk :
           · simp only [List.length_cons] at hFuel
             omega
           · have hv : v ∉ done := fun hm => state.done_stack v hm (List.mem_cons_self ..)
-            rw [Finset.card_insert_of_not_mem hv]
+            rw [Finset.card_insert_of_notMem hv]
             omega
   exact advance _ ∅ [] s rfl
     ⟨by simp [DirectedPath], by simp, by simp, by simp, by simp, by simp, by simp⟩ (by simp)
@@ -118,7 +122,7 @@ private theorem finish_cut {E : V → V → Prop} {s : Finset V} {k : ℕ} (hk :
 omit [DecidableEq V] in
 private theorem reverse_path {E : V → V → Prop} {l : List V}
     (h : DirectedPath (flip E) l) : DirectedPath E l.reverse :=
-  ⟨List.nodup_reverse.mpr h.1, List.chain'_reverse.mpr h.2⟩
+  ⟨List.nodup_reverse.mpr h.1, List.isChain_reverse.mpr h.2⟩
 
 /-- Keep an ordered partition into blocks of size at most k. Edges between the kept
 blocks all point towards smaller block numbers. Each full block costs at most L
@@ -189,7 +193,7 @@ private theorem discovered_card {y u : Finset V} {v : V} (hv : v ∈ u) :
       by_cases hx : x = v
       · subst x; simp [hy]
       · simp [hx]
-    rw [eq, Finset.card_insert_of_not_mem (by simp [hv]), if_pos hy]
+    rw [eq, Finset.card_insert_of_notMem (by simp [hv]), ite_eq_left hy]
   · have eq : y \ u.erase v = y \ u := by
       ext x
       by_cases hx : x = v
@@ -213,11 +217,11 @@ private theorem rooted_search {E : V → V → Prop} {s y : Finset V} {r : V} (h
       Hit f (v :: p) (u.erase v) ∨ (y \ u.erase v).card < k := by
     have he := discovered_card (y := y) hv
     by_cases hvy : v ∈ y
-    · rw [if_pos hvy] at he
+    · rw [ite_eq_left hvy] at he
       by_cases hhit : (y \ u.erase v).card = k
       · exact Or.inl (Or.inr ⟨hroot, ⟨v, hvy, rfl⟩, hhit⟩)
       · exact Or.inr (by omega)
-    · rw [if_neg hvy, Nat.add_zero] at he
+    · rw [ite_eq_right hvy, Nat.add_zero] at he
       exact Or.inr (he ▸ hbelow)
   have advance : ∀ fuel (f : Finset V) (p : List V) (u : Finset V),
       2 * u.card + p.length = fuel → Frontier E s f p u →

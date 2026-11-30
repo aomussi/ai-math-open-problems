@@ -1,6 +1,10 @@
-import Green88.Basic
-import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
-import Mathlib.Tactic.Linarith
+module
+
+public import Green88.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
+public import Mathlib.Tactic.Linarith
+
+@[expose] public section
 
 namespace Green88
 
@@ -8,10 +12,10 @@ open SimpleGraph
 
 private def supportGraph {α : Type*} (S : Finset (Fin 3 → α)) : SimpleGraph (Fin 3 × α) where
   Adj u v := u.1 ≠ v.1 ∧ ∃ p ∈ S, p u.1 = u.2 ∧ p v.1 = v.2
-  symm := by
+  symm := ⟨by
     rintro u v ⟨hne, p, hp, hu, hv⟩
-    exact ⟨hne.symm, p, hp, hv, hu⟩
-  loopless u hu := hu.1 rfl
+    exact ⟨hne.symm, p, hp, hv, hu⟩⟩
+  loopless := ⟨fun u hu => hu.1 rfl⟩
 
 private def tripleVertices {α : Type*} (p : Fin 3 → α) : Fin 3 ↪ (Fin 3 × α) :=
   ⟨fun i => (i, p i), fun _ _ h => congrArg Prod.fst h⟩
@@ -22,7 +26,14 @@ private def triangle {α : Type*} (p : Fin 3 → α) : Finset (Fin 3 × α) :=
 private theorem mem_triangle {α : Type*} {p : Fin 3 → α} {v : Fin 3 × α} :
     v ∈ triangle p ↔ p v.1 = v.2 := by
   rcases v with ⟨i, x⟩
-  simp [triangle, tripleVertices, Finset.mem_map]
+  simp only [triangle, Finset.mem_map, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨j, h⟩
+    change (j, p j) = (i, x) at h
+    cases h
+    rfl
+  · intro h
+    exact ⟨i, Prod.ext rfl h⟩
 
 private theorem triangle_inj {α : Type*} :
     Function.Injective (triangle : (Fin 3 → α) → Finset (Fin 3 × α)) := by
@@ -119,13 +130,19 @@ private theorem deletions_bound {n : ℕ} {S : Finset (Fin 3 → Fin n)}
     else s((0, p 0), (0, p 0))
   refine Finset.card_le_card_of_injOn E ?_ ?_
   · intro p hp
-    simp only [E, dif_pos hp, Finset.mem_sdiff, mem_edgeFinset, mem_edgeSet]
+    change p ∈ S at hp
+    change E p ∈ ((supportGraph S).edgeFinset \ H.edgeFinset)
+    simp only [E, dite_eq_left hp, Finset.mem_sdiff, mem_edgeFinset, mem_edgeSet]
     exact ⟨⟨hne p hp, p, hp, rfl, rfl⟩, hbroken p hp⟩
   · intro p hp q hq he
     change p ∈ S at hp
     change q ∈ S at hq
-    simp only [E, dif_pos hp, dif_pos hq, Sym2.mk_eq_mk_iff] at he
-    rcases he with h | h
+    change E p = E q at he
+    let a := ((left p hp, p (left p hp)), (right p hp, p (right p hp)))
+    let b := ((left q hq, q (left q hq)), (right q hq, q (right q hq)))
+    have he' : s(a.1, a.2) = s(b.1, b.2) := by
+      simpa only [E, dite_eq_left hp, dite_eq_left hq, a, b] using he
+    rcases Sym2.mk_eq_mk_iff.mp he' with h | h
     · have h₁ := congrArg Prod.fst h
       have h₂ := congrArg Prod.snd h
       have f₁ := congrArg Prod.fst h₁
@@ -150,10 +167,9 @@ theorem qualitative (ε : ℝ) (hε : 0 < ε) :
   classical
   let d : ℝ := min 1 (ε / 9)
   have hd : 0 < d := lt_min (by norm_num) (by positivity)
-  have hd' : d ≤ 1 := min_le_left _ _
   have hdε : d * 9 ≤ ε := (le_div_iff₀ (by norm_num : (0 : ℝ) < 9)).1 (min_le_right _ _)
   let c : ℝ := triangleRemovalBound d
-  have hc : 0 < c := triangleRemovalBound_pos hd hd'
+  have hc : 0 < c := triangleRemovalBound_pos hd
   obtain ⟨K, hK⟩ := exists_nat_gt (1 / c)
   refine ⟨K, ?_⟩
   intro n hKn S hS
@@ -180,7 +196,7 @@ theorem qualitative (ε : ℝ) (hε : 0 < ε) :
       (G.edgeFinset.card : ℝ) - (H.edgeFinset.card : ℝ) := by
     have hsub := edgeFinset_mono hHG
     have hcard := deletions_bound hS hH
-    rw [Finset.card_sdiff hsub] at hcard
+    rw [Finset.card_sdiff_of_subset hsub] at hcard
     rw [← Nat.cast_sub (Finset.card_le_card hsub)]
     exact_mod_cast hcard
   have hconst : d * (↑(Fintype.card (Fin 3 × Fin n) ^ 2) : ℝ) ≤ ε * (n : ℝ) ^ 2 := by

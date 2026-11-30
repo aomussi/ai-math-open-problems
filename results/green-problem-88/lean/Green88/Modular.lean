@@ -1,6 +1,10 @@
-import Green88.Basic
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Data.ZMod.Basic
+module
+
+public import Green88.Basic
+public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Data.ZMod.Basic
+
+@[expose] public section
 
 namespace Green88
 
@@ -22,7 +26,7 @@ private theorem half_of_nonzero {p : ℕ} [NeZero p] {a : ZMod p} (ha : a ≠ 0)
     InPositiveHalf a ∨ InPositiveHalf (-a) := by
   have hval := a.val_lt
   have hpos : 0 < a.val := Nat.pos_of_ne_zero fun h => ha ((ZMod.val_eq_zero a).mp h)
-  rw [InPositiveHalf, InPositiveHalf, ZMod.neg_val, if_neg ha]
+  rw [InPositiveHalf, InPositiveHalf, ZMod.neg_val, ite_eq_right ha]
   by_cases h : a.val ≤ p / 2
   · exact Or.inl ⟨hpos, h⟩
   · exact Or.inr ⟨by omega, by omega⟩
@@ -34,7 +38,7 @@ private theorem not_both_halves {p : ℕ} [NeZero p] (hp : Odd p) (a : ZMod p) :
   have ha : a ≠ 0 := by
     intro h
     simp [h] at hpos
-  rw [ZMod.neg_val, if_neg ha] at hneg
+  rw [ZMod.neg_val, ite_eq_right ha] at hneg
   obtain ⟨k, hk⟩ := hp
   omega
 
@@ -54,7 +58,8 @@ private theorem plane_avoids {p : ℕ} [NeZero p] (hp : Odd p) (a b : ZMod p) :
     ¬ ForbiddenModularDifference (planePoint a b) := by
   rintro ⟨i, j, k, hij, hjk, hki, hi, hj, hk⟩
   fin_cases i <;> fin_cases j <;> fin_cases k <;>
-    simp_all [planePoint, InPositiveHalf] <;> exact not_both_halves hp a ⟨hj, hk⟩
+    simp_all [planePoint, InPositiveHalf] <;> exact not_both_halves hp a ⟨by simpa [InPositiveHalf] using hj,
+      by simpa [InPositiveHalf, hj.1] using hk⟩
 
 private def planeEmbedding (p : ℕ) : (ZMod p × ZMod p) ↪ (Fin 3 → ZMod p) where
   toFun u := planePoint u.1 u.2
@@ -72,7 +77,8 @@ private theorem plane_attains {p : ℕ} [NeZero p] (hp : Odd p) :
   have hd : (fun i => planeEmbedding p a i - planeEmbedding p b i) =
       planePoint (a.1 - b.1) (a.2 - b.2) := by
     funext i
-    by_cases hi : i = 1 <;> simp [planeEmbedding, planePoint, hi]
+    change planePoint a.1 a.2 i - planePoint b.1 b.2 i = _
+    by_cases hi : i = 1 <;> simp [planePoint, hi]
   rw [hd]
   exact plane_avoids hp _ _
 

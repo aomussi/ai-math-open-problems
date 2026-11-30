@@ -40,7 +40,7 @@ removal of the leading constant. The theorem
 modular bound and its attainment for every positive odd modulus. The
 project also checks the [higher-dimensional reduction and bound](lean/Green88/HigherDimension.lean)
 and the [color-avoiding path equivalence and bounds](lean/Green88/ColorAvoiding.lean).
-It pins Lean 4.19.0 and Mathlib v4.19.0.
+It pins Lean 4.35.0 and Mathlib v4.35.0.
 
 ## Rectangular induction
 

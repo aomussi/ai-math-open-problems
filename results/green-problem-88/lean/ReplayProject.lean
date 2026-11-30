@@ -36,8 +36,8 @@ run_cmd do
   let count := project.toList.countP fun (_, c) => !c.isUnsafe && !c.isPartial
   liftIO <| IO.println s!"Replaying {count} safe, nonpartial declarations in {projectModules} Green88 modules."
 
-  let checked ← base.replay project
+  let checked ← base.toKernelEnv.replay project
   for name in targets do
-    unless checked.contains name do
+    unless (checked.find? name).isSome do
       throwError "target missing after replay {name}"
   liftIO <| IO.println s!"PASS: recovered all {targets.size} target declarations in the replayed environment."

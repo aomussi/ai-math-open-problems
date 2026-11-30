@@ -1,4 +1,8 @@
-import Green88.ColorAvoiding
+module
+
+public import Green88.ColorAvoiding
+
+@[expose] public section
 
 namespace Green88
 
@@ -167,7 +171,7 @@ theorem planar_labels {V : Type*} [DecidableEq V] (T : ColoredTournament V)
         exact ⟨he.1, fun eq => hi (eq.symm.trans (color_zero he))⟩
       · exact h.1
     obtain ⟨H, hFH, hH, hA, hMax⟩ := extend_acyclic hsub
-      (fun v h => acR v (h.mono hFR)) (fun v h => U.loopless v h.1)
+      (fun v h => acR v (TransGen.mono hFR v v h)) (fun v h => U.loopless v h.1)
     exact ⟨H, hH, hA, fun u v h => hFH u v (Or.inl h),
       fun u v he hc hb hq hq' => hFH u v (Or.inr ⟨he, hc, hb, hq, hq'⟩), hMax⟩
   obtain ⟨H₁, sub₁, ac₁, keep₁, tie₁, max₁⟩ := extend 1 (by decide)
@@ -180,7 +184,7 @@ theorem planar_labels {V : Type*} [DecidableEq V] (T : ColoredTournament V)
     have hp := height_pos H u
     omega
   have q_inc {u v : W} (h : Q u v) : f u < f v ∧ g u < g v :=
-    ⟨inc ac₁ (h.mono keep₁), inc ac₂ (h.mono keep₂)⟩
+    ⟨inc ac₁ (TransGen.mono keep₁ u v h), inc ac₂ (TransGen.mono keep₂ u v h)⟩
   have f_tie {u v : W} (he : U.edge u v) (h : f u = f v) : U.color u v = 1 := by
     apply Classical.byContradiction
     intro hn

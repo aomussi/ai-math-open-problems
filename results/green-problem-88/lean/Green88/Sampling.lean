@@ -1,9 +1,13 @@
-import Green88.Selection
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
+module
+
+public import Green88.Selection
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+
+@[expose] public section
 
 namespace Green88
 
@@ -88,7 +92,7 @@ theorem sampling_bound {k : ℕ} {w : Fin 3 → ℕ} (hw : ∀ i, 0 < w i)
       exact_mod_cast h
     have h'' := (eq_div_iff hw'.ne').mpr h'
     simpa only [div_mul_eq_mul_div] using h''
-  apply (mul_le_mul_right hT).mp
+  apply (mul_le_mul_iff_left₀ hT).mp
   calc
     η * (R.card : ℝ) * T.card = ∑ _e ∈ R, η * (T.card : ℝ) := by simp; ring
     _ ≤ ∑ e ∈ R, ((T.filter (fun f => ∀ i, f i (e i) ∈ A e i)).card : ℝ) := by

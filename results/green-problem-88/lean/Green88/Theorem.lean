@@ -1,7 +1,11 @@
-import Green88.Induction
-import Green88.Qualitative
-import Green88.Tensor
-import Mathlib.Algebra.Order.Floor.Semiring
+module
+
+public import Green88.Induction
+public import Green88.Qualitative
+public import Green88.Tensor
+public import Mathlib.Algebra.Order.Floor.Semiring
+
+@[expose] public section
 
 namespace Green88
 

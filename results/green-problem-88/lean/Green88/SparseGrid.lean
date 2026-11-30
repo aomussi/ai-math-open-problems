@@ -1,5 +1,9 @@
-import Green88.Coarse
-import Green88.Budget
+module
+
+public import Green88.Coarse
+public import Green88.Budget
+
+@[expose] public section
 
 namespace Green88
 
@@ -60,7 +64,6 @@ theorem coarse_grid_bound {n k s u C : ℕ} (hk : 0 < k) (hs : 0 < s) (hn : n �
     refine hcR.trans_eq ?_
     dsimp [A, density]
     field_simp
-    ring
   have weight_le (e : X) : weight e ≤ A := by
     calc
       _ ≤ A * density e 0 * density e 1 := weight_pair e (by decide)
@@ -98,7 +101,7 @@ theorem coarse_grid_bound {n k s u C : ℕ} (hk : 0 < k) (hs : 0 < s) (hn : n �
       intro hall'
       have hall (i : Fin 3) : α < density e i := lt_of_not_ge fun h => hall' ⟨i, h⟩
       have hprod : ∏ _i : Fin 3, α < p e :=
-        Finset.prod_lt_prod (fun _ _ => hα) (fun i _ => (hall i).le)
+        Finset.prod_lt_prod₀ (fun _ _ => hα) (fun i _ => (hall i).le)
           ⟨0, Finset.mem_univ _, hall 0⟩
       have hpow : (∏ _i : Fin 3, α) = η := by
         rw [Fin.prod_univ_three]
@@ -141,7 +144,7 @@ theorem coarse_grid_bound {n k s u C : ℕ} (hk : 0 < k) (hs : 0 < s) (hn : n �
       fin_cases i <;> decide
     have bound (a : Fin 3) (ha : a ≠ i) : (projection U a).card ≤ s := by
       have h := bunch_projection_le (hk := hk) (w := w) (fun _ => hs) (fun _ => hn) hr hline a
-      simpa only [if_neg ha] using h
+      simpa only [ite_eq_right ha] using h
     have hc := ((hp.mono (bunch_subset hk w S B)).card_le hjl).trans
       (Nat.mul_le_mul (bound j hij.symm) (bound l hil.symm))
     have hsum : (U.card : ℝ) = ∑ e ∈ B, weight e := by

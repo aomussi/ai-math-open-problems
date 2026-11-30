@@ -79,15 +79,16 @@ the same number of values on each axis as the written proof.
 
 ## Verification
 
-The toolchain and manifest pin Lean 4.19.0 and Mathlib v4.19.0. The
+The toolchain and manifest pin Lean 4.35.0 and Mathlib v4.35.0. The
 commands below use Elan and Git.
 
 ### Build from source
 
-From a fresh checkout of the repository, run
+Run the following command from this Lean project directory, which is
+`results/green-problem-88/lean` in the repository and `supplement/lean`
+in the manuscript source archive.
 
 ```sh
-cd results/green-problem-88/lean
 lake build Green88
 ```
 
@@ -131,13 +132,13 @@ lake env lean --trust=0 ReplayProject.lean
 ```
 
 [ReplayProject.lean](ReplayProject.lean) reads the saved Green88 declarations
-and uses Lean's `Environment.replay` to re-add the safe, nonpartial
+and uses Lean's `Kernel.Environment.replay` to re-add the safe, nonpartial
 declarations in dependency order. It starts with an environment containing
 the built external modules, including Lean and Mathlib. The script checks that the
 seven target declarations are recovered in the replayed environment.
 
 ```text
-Replaying 737 safe, nonpartial declarations in 38 Green88 modules.
+Replaying 787 safe, nonpartial declarations in 38 Green88 modules.
 PASS: recovered all 7 target declarations in the replayed environment.
 ```
 
@@ -147,37 +148,8 @@ A first build can use prebuilt Mathlib artifacts. Run the following
 before `lake build Green88` to download the required portion of the cache.
 
 ```sh
-lake exe cache get \
-  Mathlib.Combinatorics.SimpleGraph.Triangle.Removal \
-  Mathlib.Analysis.MeanInequalities \
-  Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Tactic.Linarith \
-  Mathlib.Tactic.FieldSimp Mathlib.Order.Interval.Finset.Nat \
-  Mathlib.Data.Nat.Prime.Basic Mathlib.Data.ZMod.Basic \
-  Mathlib.Data.Fintype.Order Mathlib.Data.Fin.VecNotation \
-  Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option Mathlib.Data.Nat.Log \
-  Mathlib.Algebra.Order.BigOperators.Group.Finset \
-  Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics \
-  Mathlib.Analysis.SpecificLimits.Basic Mathlib.Data.Prod.Lex \
-  Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-```
-
-If the native cache executable fails to launch on macOS, use Lake's
-Lean interpreter with the same cache arguments.
-
-```sh
-lake build cache
-lake env lean --run .lake/packages/mathlib/Cache/Main.lean get \
-  Mathlib.Combinatorics.SimpleGraph.Triangle.Removal \
-  Mathlib.Analysis.MeanInequalities \
-  Mathlib.Tactic.FinCases Mathlib.Tactic.Ring Mathlib.Tactic.Linarith \
-  Mathlib.Tactic.FieldSimp Mathlib.Order.Interval.Finset.Nat \
-  Mathlib.Data.Nat.Prime.Basic Mathlib.Data.ZMod.Basic \
-  Mathlib.Data.Fintype.Order Mathlib.Data.Fin.VecNotation \
-  Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option Mathlib.Data.Nat.Log \
-  Mathlib.Algebra.Order.BigOperators.Group.Finset \
-  Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics \
-  Mathlib.Analysis.SpecificLimits.Basic Mathlib.Data.Prod.Lex \
-  Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+awk '$1 == "public" && $2 == "import" && $3 ~ /^Mathlib[.]/ {print $3}' \
+  Green88/*.lean | sort -u | xargs lake exe cache get
 ```
 
 ## Reading the proof

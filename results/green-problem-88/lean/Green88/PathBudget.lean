@@ -1,5 +1,9 @@
-import Green88.DirectedPaths
-import Mathlib.Data.Finset.Basic
+module
+
+public import Green88.DirectedPaths
+public import Mathlib.Data.Finset.Basic
+
+@[expose] public section
 
 namespace Green88
 namespace DirectedPath
@@ -32,8 +36,8 @@ private theorem append {s : Finset V} {u v w : V} {l l' : List V}
     PathIn E s u w (l ++ l'.tail) := by
   have hn : l ≠ [] := fun e => by have hh := h.first; simp [e] at hh
   obtain ⟨tl, rfl⟩ := List.head?_eq_some_iff.mp h'.first
-  refine ⟨⟨List.nodup_append.mpr ⟨h.path.1, (List.nodup_cons.mp h'.path.1).2, hd⟩,
-    List.chain'_append.mpr ⟨h.path.2, h'.path.2.tail, ?_⟩⟩, ?_, ?_, ?_⟩
+  refine ⟨⟨List.nodup_append'.mpr ⟨h.path.1, (List.nodup_cons.mp h'.path.1).2, hd⟩,
+    h.path.2.append h'.path.2.tail ?_⟩, ?_, ?_, ?_⟩
   · intro x hx y hy
     rw [h.last, Option.mem_some_iff] at hx
     exact hx ▸ h'.path.2.rel_head? hy
@@ -65,7 +69,7 @@ variable {s : Finset V} {L : ℕ}
 private theorem path_stays_left {l : List V} {left right : Finset V} {v : V}
     (closed : ∀ x ∈ right, ∀ y ∈ left, ¬ E x y)
     (inside : ∀ w ∈ l, w ∈ left ∪ right)
-    (chain : l.Chain' E) (last : l.getLast? = some v) (hv : v ∈ left) :
+    (chain : l.IsChain E) (last : l.getLast? = some v) (hv : v ∈ left) :
     ∀ w ∈ l, w ∈ left := by
   induction l with
   | nil => simp
@@ -81,7 +85,7 @@ private theorem path_stays_left {l : List V} {left right : Finset V} {v : V}
       rcases List.mem_cons.mp hw with rfl | hw
       · rcases Finset.mem_union.mp (inside w (List.mem_cons_self ..)) with hw | hw
         · exact hw
-        · exact (closed _ hw _ (tail b (List.mem_cons_self ..)) (List.chain'_cons.mp chain).1).elim
+        · exact (closed _ hw _ (tail b (List.mem_cons_self ..)) (List.isChain_cons_cons.mp chain).1).elim
       · exact tail w hw
 
 /-- On splitting into an earlier and a later child, recompute the lower and
