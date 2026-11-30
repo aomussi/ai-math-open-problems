@@ -67,45 +67,28 @@ the same number of values on each axis as the written proof.
 
 ## Verification
 
-This project pins Lean 4.19.0 and Mathlib v4.19.0. With Elan and Git
-installed, run the following from the repository root.
+The toolchain and manifest pin Lean 4.19.0 and Mathlib v4.19.0. The
+commands below use Elan and Git.
+
+### Build from source
+
+From a fresh checkout of the repository, run
 
 ```sh
 cd results/green-problem-88/lean
 lake build Green88
-lake env lean Green88/Theorem.lean
-lake env lean Green88/Modular.lean
-lake env lean Green88/HigherDimension.lean
-lake env lean Green88/ColorAvoiding.lean
-lake env lean Green88/GeneralColorAvoiding.lean
 ```
 
-The `lake env lean` commands print the axiom dependencies.
+Lean elaborates the Green88 sources and checks their declarations during
+the build. The [Mathlib cache](#optional-mathlib-cache) supplies prebuilt
+dependency modules for this step.
 
-```text
-'Green88.rectangular_exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.green_88' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.modular_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.modular_prime_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.higher_dimensional_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.higher_dimensional_power' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.ColoredTournament.grid_equivalence' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.ColoredTournament.rectangular_path_power' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.ColoredTournament.color_avoiding_power' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.ColoredTournament.partition_path_power' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.ColoredTournament.general_path_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green88.ColoredTournament.general_color_avoiding_power' depends on axioms: [propext, Classical.choice, Quot.sound]
-```
+### Audit axiom dependencies
 
-These are Lean's standard axioms. The grid proof uses Mathlib's triangle
-removal lemma and derives the qualitative upper bound for 2-comparable
-sets within this project.
-
-To recheck the imports with the Lean kernel and print the dependencies of
-the new theorems, run this from the same directory after the build.
+From the same directory, run
 
 ```sh
-lake env lean --trust=0 --stdin <<'LEAN'
+lake env lean --stdin <<'LEAN'
 import Green88
 
 #print axioms Green88.ColoredTournament.finite_size_comparison
@@ -115,7 +98,35 @@ import Green88
 LEAN
 ```
 
-Each line reports `[propext, Classical.choice, Quot.sound]`.
+The command loads the built modules and reports each declaration's
+transitive axiom dependencies. Each of the four declarations reports
+`[propext, Classical.choice, Quot.sound]`.
+
+The earlier grid, modular, higher-dimensional, and color-avoidance
+modules contain their own `#print axioms` commands. The build reports
+the same three axioms for those theorems. The grid proof uses Mathlib's
+triangle removal lemma to derive the qualitative upper bound.
+
+### Replay the project declarations
+
+After the build, run
+
+```sh
+lake env lean --trust=0 ReplayProject.lean
+```
+
+[ReplayProject.lean](ReplayProject.lean) reads the saved Green88 declarations
+and uses Lean's `Environment.replay` to re-add the safe, nonpartial
+declarations in dependency order. It starts with an environment containing
+the built external modules, including Lean and Mathlib. The script checks that the
+four target declarations are recovered in the replayed environment.
+
+```text
+Replaying 567 safe, nonpartial declarations in 32 Green88 modules.
+PASS: recovered all four target declarations in the replayed environment.
+```
+
+### Optional Mathlib cache
 
 A first build can use prebuilt Mathlib artifacts. Run the following
 before `lake build Green88` to download the required portion of the cache.
