@@ -6,15 +6,16 @@ namespace Green88
 
 open DirectedPath
 
-namespace IntervalAssignment
+namespace IntervalLayout
 
 /-- Join assignments to disjoint earlier and later vertex sets. -/
 private def join {V : Type*} [DecidableEq V] {E : V → V → Prop} {left right : Finset V}
-    {d : ℕ} (P : IntervalAssignment E left d) (Q : IntervalAssignment E right d)
+    {d : ℕ} {Width : ℕ → ℕ → Prop} (P : IntervalLayout E left d Width)
+    (Q : IntervalLayout E right d Width)
     (disj : Disjoint left right)
     (closed : ∀ u ∈ right, ∀ v ∈ left, ¬ E u v)
     (cross : ∀ u ∈ left, ∀ v ∈ right, E u v → P.stop u ≤ Q.start v) :
-    IntervalAssignment E (left ∪ right) d := by
+    IntervalLayout E (left ∪ right) d Width := by
   let tag (v : V) := if v ∈ left then 2 * P.block v else 2 * Q.block v + 1
   let a (v : V) := if v ∈ left then P.start v else Q.start v
   let b (v : V) := if v ∈ left then P.stop v else Q.stop v
@@ -43,22 +44,30 @@ private def join {V : Type*} [DecidableEq V] {E : V → V → Prop} {left right 
     · simpa [a, b, notLeft hu, notLeft hv] using Q.same u hu v hv he
   · intro v hv
     rcases Finset.mem_union.mp hv with hp | hq
-    · have sub : ((left ∪ right).filter fun u => tag u = tag v) ⊆
+    · have hfilter : ((left ∪ right).filter fun u => tag u = tag v) =
           (left.filter fun u => P.block u = P.block v) := by
-        intro u hu
-        obtain ⟨hu, he⟩ := Finset.mem_filter.mp hu
-        rcases sameSide hu hv he with ⟨h, _, he⟩ | ⟨_, h, _⟩
-        · exact Finset.mem_filter.mpr ⟨h, he⟩
-        · exact (notLeft h hp).elim
-      simpa [a, b, hp] using (Finset.card_le_card sub).trans (P.room v hp)
-    · have sub : ((left ∪ right).filter fun u => tag u = tag v) ⊆
+        ext u
+        simp only [Finset.mem_filter]
+        constructor
+        · rintro ⟨hu, he⟩
+          rcases sameSide hu hv he with ⟨h, _, he⟩ | ⟨_, h, _⟩
+          · exact ⟨h, he⟩
+          · exact (notLeft h hp).elim
+        · rintro ⟨hu, he⟩
+          exact ⟨Finset.mem_union_left right hu, by simp [tag, hu, hp, he]⟩
+      simpa [a, b, hp, hfilter] using P.room v hp
+    · have hfilter : ((left ∪ right).filter fun u => tag u = tag v) =
           (right.filter fun u => Q.block u = Q.block v) := by
-        intro u hu
-        obtain ⟨hu, he⟩ := Finset.mem_filter.mp hu
-        rcases sameSide hu hv he with ⟨_, h, _⟩ | ⟨h, _, he⟩
-        · exact (notLeft hq h).elim
-        · exact Finset.mem_filter.mpr ⟨h, he⟩
-      simpa [a, b, notLeft hq] using (Finset.card_le_card sub).trans (Q.room v hq)
+        ext u
+        simp only [Finset.mem_filter]
+        constructor
+        · rintro ⟨hu, he⟩
+          rcases sameSide hu hv he with ⟨_, h, _⟩ | ⟨h, _, he⟩
+          · exact (notLeft hq h).elim
+          · exact ⟨h, he⟩
+        · rintro ⟨hu, he⟩
+          exact ⟨Finset.mem_union_right left hu, by simp [tag, notLeft hu, notLeft hq, he]⟩
+      simpa [a, b, notLeft hq, hfilter] using Q.room v hq
   · intro u hu v hv he hn
     rcases Finset.mem_union.mp hu with hu | hu <;> rcases Finset.mem_union.mp hv with hv | hv
     · have hne : P.block u ≠ P.block v := fun eq => hn (by simp [tag, hu, hv, eq])
@@ -69,7 +78,7 @@ private def join {V : Type*} [DecidableEq V] {E : V → V → Prop} {left right 
         hn (by simp [tag, notLeft hu, notLeft hv, eq])
       simpa [a, b, notLeft hu, notLeft hv] using Q.forward u hu v hv he hne
 
-end IntervalAssignment
+end IntervalLayout
 
 namespace DirectedPath
 
@@ -113,15 +122,6 @@ private theorem lossRate_mono (A : ℕ) {s t : ℕ} (h : s ≤ t) : lossRate A s
   · simpa [hz] using log_nat_nonneg t
   · exact Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hz) (by exact_mod_cast h)
 
-private theorem lossRate_sub_nonneg (A s : ℕ) (ha : 32 ≤ A) :
-    0 ≤ lossRate A s - 1 / (A : ℝ) := by
-  have hA : (32 : ℝ) ≤ A := by exact_mod_cast ha
-  have h : 1 / (A : ℝ) ≤ 1 / 8 := (div_le_iff₀ (by linarith : (0 : ℝ) < A)).mpr (by linarith)
-  have hn : 0 ≤ 32 / (A : ℝ) * Real.log (s : ℝ) :=
-    mul_nonneg (by positivity) (log_nat_nonneg s)
-  unfold lossRate
-  linarith
-
 private theorem lossRate_shrink {A s t : ℕ} (ha : 0 < A) (ht : 0 < t)
     (h : 32 * t ≤ 31 * s) : lossRate A t ≤ lossRate A s - 1 / (A : ℝ) := by
   have hp : (0 : ℝ) < t := by exact_mod_cast ht
@@ -140,29 +140,36 @@ private theorem lossRate_shrink {A s t : ℕ} (ha : 0 < A) (ht : 0 < t)
 
 variable {V : Type*} [DecidableEq V] {E : V → V → Prop} {L : ℕ}
 
-private theorem retain (A : ℕ) (hA : 32 ≤ A) (s : Finset V) (I : PathBudget E s L) :
-    ∃ (w : Finset V) (J : IntervalAssignment E w (A * L)), w ⊆ s ∧
-      ((s.card : ℝ) - w.card ≤ (s.card : ℝ) * lossRate A s.card) ∧
+private theorem retainIntervals {Width : ℕ → ℕ → Prop}
+    (A : ℕ) (ha : 0 < A) (width : ℕ → ℕ) (rate : ℕ → ℝ)
+    (wpos : ∀ s, 0 < width s)
+    (room : ∀ {u s}, u ≤ s → 0 < u → Width u (A * width s))
+    (base : ∀ s, 1 / 8 ≤ rate s) (mono : Monotone rate)
+    (short : ∀ {s k}, 0 < k → k < width s → 32 * k < s)
+    (charge : ∀ {s u k}, 0 < k → k < width s → 0 < u → 32 * u ≤ 31 * s →
+      rate u + (k : ℝ) / s ≤ rate s)
+    (s : Finset V) (I : PathBudget E s L) :
+    ∃ (w : Finset V) (J : IntervalLayout E w (A * L) Width), w ⊆ s ∧
+      ((s.card : ℝ) - w.card ≤ (s.card : ℝ) * rate s.card) ∧
       ∀ v ∈ w, A * I.start v ≤ J.start v ∧ J.stop v ≤ A * I.stop v := by
   classical
-  have ha : 0 < A := by omega
   induction s using Finset.strongInductionOn with
   | _ s ih =>
     have merge {left right : Finset V} (hl : left ⊂ s) (hr : right ⊂ s)
         (hd : Disjoint left right)
         (hc : ∀ u ∈ right, ∀ v ∈ left, ¬ E u v)
         (deleted : ℕ) (hsize : left.card + right.card + deleted = s.card)
-        (rate : ℝ) (h0 : 0 ≤ rate) (rl : lossRate A left.card ≤ rate)
-        (rr : lossRate A right.card ≤ rate)
-        (cost : (deleted : ℝ) ≤ (s.card : ℝ) * (lossRate A s.card - rate)) :
-        ∃ (w : Finset V) (J : IntervalAssignment E w (A * L)), w ⊆ s ∧
-          ((s.card : ℝ) - w.card ≤ (s.card : ℝ) * lossRate A s.card) ∧
+        (budget : ℝ) (h0 : 0 ≤ budget) (rl : rate left.card ≤ budget)
+        (rr : rate right.card ≤ budget)
+        (cost : (deleted : ℝ) ≤ (s.card : ℝ) * (rate s.card - budget)) :
+        ∃ (w : Finset V) (J : IntervalLayout E w (A * L) Width), w ⊆ s ∧
+          ((s.card : ℝ) - w.card ≤ (s.card : ℝ) * rate s.card) ∧
           ∀ v ∈ w, A * I.start v ≤ J.start v ∧ J.stop v ≤ A * I.stop v := by
       obtain ⟨IL, IR, el, er, hcross⟩ := I.split hl.subset hr.subset hd hc
       obtain ⟨wl, JL, hwl, khl, Ll⟩ := ih left hl IL
       obtain ⟨wr, JR, hwr, khr, Lr⟩ := ih right hr IR
       have hwdis : Disjoint wl wr := hd.mono hwl hwr
-      let J := IntervalAssignment.join JL JR hwdis (fun u hu v hv => hc u (hwr hu) v (hwl hv))
+      let J := IntervalLayout.join JL JR hwdis (fun u hu v hv => hc u (hwr hu) v (hwl hv))
         (fun u hu v hv h =>
           (Ll u hu).2.trans ((Nat.mul_le_mul_left A (hcross u (hwl hu) v (hwr hv) h)).trans (Lr v hv).1))
       refine ⟨wl ∪ wr, J, Finset.union_subset (hwl.trans hl.subset) (hwr.trans hr.subset), ?_, ?_⟩
@@ -194,17 +201,10 @@ private theorem retain (A : ℕ) (hA : 32 ≤ A) (s : Finset V) (I : PathBudget 
     · refine ⟨∅, ⟨fun _ => 0, fun _ => 0, fun _ => 0, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;> simp
     obtain ⟨root, hroot, hmax⟩ := Finset.exists_max_image s I.start hnonempty
     let t := I.start root
-    let d := (s.card - 1) / A + 1
+    let d := width s.card
     let bad := s.filter fun v => I.stop v < t + d
     have bs : bad ⊆ s := Finset.filter_subset _ _
     have sp : 0 < s.card := Finset.card_pos.mpr hnonempty
-    have mod_lt := Nat.mod_lt (s.card - 1) ha
-    have divmod := Nat.div_add_mod (s.card - 1) A
-    have cap : s.card ≤ A * d := by dsimp [d]; rw [Nat.mul_add, mul_one]; omega
-    have cap' : A * (d - 1) < s.card := by
-      have he : d - 1 = (s.card - 1) / A := by simp [d]
-      rw [he]
-      omega
     by_cases small : 8 * bad.card ≤ s.card
     · let w := s \ bad
       have hw : w ⊆ s := Finset.sdiff_subset
@@ -212,23 +212,22 @@ private theorem retain (A : ℕ) (hA : 32 ≤ A) (s : Finset V) (I : PathBudget 
         have h := Finset.mem_sdiff.mp hv
         exact Nat.le_of_not_gt (fun hs => h.2 (Finset.mem_filter.mpr ⟨h.1, hs⟩))
       have hp : A * t < A * (t + d) := Nat.mul_lt_mul_of_pos_left
-        (Nat.lt_add_of_pos_right (Nat.succ_pos _)) ha
-      let J : IntervalAssignment E w (A * L) :=
+        (Nat.lt_add_of_pos_right (wpos _)) ha
+      let J : IntervalLayout E w (A * L) Width :=
         ⟨fun _ => 0, fun _ => A * t, fun _ => A * (t + d),
           fun v hv => ⟨hp, Nat.mul_le_mul_left _ ((good hv).trans (I.valid v (hw hv)).2)⟩,
           fun _ _ _ _ _ => ⟨rfl, rfl⟩,
-          fun _ _ => by
-            simpa [Nat.mul_add] using (Finset.card_le_card hw).trans cap,
+          fun v hv => by
+            simp only [Nat.mul_add, Nat.add_sub_cancel_left]
+            exact room ((Finset.card_le_card (Finset.filter_subset _ _)).trans
+              (Finset.card_le_card hw))
+              (Finset.card_pos.mpr ⟨v, by simp [hv]⟩),
           fun _ _ _ _ _ h => (h rfl).elim⟩
       refine ⟨w, J, hw, ?_, ?_⟩
       · have hdiff : w.card + bad.card = s.card := Finset.card_sdiff_add_card_eq_card bs
         have hdiff' : (w.card : ℝ) + bad.card = s.card := by exact_mod_cast hdiff
         have hsmall : (8 : ℝ) * bad.card ≤ s.card := by exact_mod_cast small
-        have hrate : 1 / 8 ≤ lossRate A s.card := by
-          unfold lossRate
-          have hn : 0 ≤ 32 / (A : ℝ) * Real.log (s.card : ℝ) :=
-            mul_nonneg (by positivity) (log_nat_nonneg _)
-          linarith
+        have hrate := base s.card
         have hh := mul_le_mul_of_nonneg_left hrate (Nat.cast_nonneg s.card : (0 : ℝ) ≤ _)
         linarith
       · intro v hv
@@ -241,36 +240,71 @@ private theorem retain (A : ℕ) (hA : 32 ≤ A) (s : Finset V) (I : PathBudget 
       Finset.ssubset_iff_subset_ne.mpr ⟨hc, fun eq => h.ne (congrArg Finset.card eq)⟩
     rcases hsearch with ⟨rfl, hfpos, hupos⟩ | ⟨hp, hfirst, hinside, ⟨v, hv, hlast⟩, hkf, hku⟩
     · simp only [List.length_nil, Nat.add_zero] at hsize
-      have hr : 0 ≤ lossRate A s.card :=
-        (lossRate_sub_nonneg A s.card hA).trans (sub_le_self _ (by positivity))
+      have hr : 0 ≤ rate s.card := by linarith [base s.card]
       have huc : u.card < s.card := by omega
       have hfc : f.card < s.card := by omega
       exact merge (proper hu huc) (proper hf hfc) hd.symm hc 0
-        (by omega) (lossRate A s.card) hr
-        (lossRate_mono A huc.le) (lossRate_mono A hfc.le) (by simp)
+        (by omega) (rate s.card) hr
+        (mono huc.le) (mono hfc.le) (by simp)
     · have hvp := (Finset.mem_filter.mp hv).2
       have hfit := I.fits (show PathIn E s root v path from ⟨hp, hfirst, hlast, hinside⟩)
       change I.stop v < I.start root + d at hvp
-      have hlen : path.length ≤ d - 1 := by omega
-      have costN : A * path.length < s.card := (Nat.mul_le_mul_left _ hlen).trans_lt cap'
-      have nonempty : 0 < path.length := by
+      have hlen : path.length < width s.card := by change path.length < d; omega
+      have path_pos : 0 < path.length := by
         obtain ⟨tail, rfl⟩ := List.head?_eq_some_iff.mp hfirst
         simp
-      have big : 32 < s.card := by
-        exact hA.trans_lt (((Nat.le_mul_of_pos_right A nonempty).trans_lt costN))
-      have cost32 : 32 * path.length < s.card :=
-        (Nat.mul_le_mul_right path.length hA).trans_lt costN
+      have cost32 := short path_pos hlen
+      have big : 32 < s.card := by omega
       have hf32 : s.card ≤ 32 * f.card := by dsimp [k] at hkf; omega
       have hu32 : s.card ≤ 32 * u.card := by dsimp [k] at hku; omega
       have hfpos : 0 < f.card := by omega
       have hupos : 0 < u.card := by omega
-      have costR : (A : ℝ) * path.length ≤ s.card := by exact_mod_cast costN.le
+      have rleft := charge path_pos hlen hupos (show 32 * u.card ≤ 31 * s.card by omega)
+      have rright := charge path_pos hlen hfpos (show 32 * f.card ≤ 31 * s.card by omega)
       refine merge (proper hu (by omega)) (proper hf (by omega)) hd.symm hc path.length
-        (by omega) (lossRate A s.card - 1 / (A : ℝ))
-        (lossRate_sub_nonneg A s.card hA)
-        (lossRate_shrink ha hupos (by omega)) (lossRate_shrink ha hfpos (by omega)) ?_
-      rw [sub_sub_cancel, mul_one_div]
-      exact (le_div_iff₀ (by positivity : (0 : ℝ) < A)).mpr (by simpa [mul_comm] using costR)
+        (by omega) (rate s.card - (path.length : ℝ) / s.card)
+        (by linarith [base u.card]) (by linarith) (by linarith) ?_
+      have sp' : (0 : ℝ) < s.card := by exact_mod_cast sp
+      rw [sub_sub_cancel, mul_div_cancel₀ _ sp'.ne']
+
+private theorem retain (A : ℕ) (hA : 32 ≤ A) (s : Finset V) (I : PathBudget E s L) :
+    ∃ (w : Finset V) (J : IntervalAssignment E w (A * L)), w ⊆ s ∧
+      ((s.card : ℝ) - w.card ≤ (s.card : ℝ) * lossRate A s.card) ∧
+      ∀ v ∈ w, A * I.start v ≤ J.start v ∧ J.stop v ≤ A * I.stop v := by
+  have ha : 0 < A := by omega
+  have ha' : (0 : ℝ) < A := by exact_mod_cast ha
+  let d (s : ℕ) := (s - 1) / A + 1
+  have top {s : ℕ} (hs : 0 < s) : s ≤ A * d s := by
+    have hmod := Nat.mod_lt (s - 1) ha
+    have hdiv := Nat.div_add_mod (s - 1) A
+    dsimp [d]
+    rw [Nat.mul_add, Nat.mul_one]
+    omega
+  have stack {s k : ℕ} (hk : 0 < k) (hks : k < d s) : A * k < s := by
+    have hdiv := Nat.div_add_mod (s - 1) A
+    dsimp [d] at hks
+    have hmul := Nat.mul_le_mul_left A (show k ≤ (s - 1) / A by omega)
+    have hs : 0 < s := by
+      by_contra h
+      simp [Nat.eq_zero_of_not_pos h] at hks
+      omega
+    omega
+  refine retainIntervals (Width := (· ≤ ·)) A ha d (lossRate A)
+    (fun j => Nat.succ_pos _)
+    (fun h hpos => h.trans (top (hpos.trans_le h))) ?_
+    (fun _ _ h => lossRate_mono A h) ?_ ?_ s I
+  · intro j
+    unfold lossRate
+    have h := mul_nonneg (show 0 ≤ 32 / (A : ℝ) by positivity) (log_nat_nonneg j)
+    linarith
+  · intro j k hk hkd
+    exact (Nat.mul_le_mul_right k hA).trans_lt (stack hk hkd)
+  · intro j u k hk hkd hu hshrink
+    have hj : 0 < j := by have hh := stack hk hkd; omega
+    have hj' : (0 : ℝ) < j := by exact_mod_cast hj
+    have hs : (k : ℝ) * A ≤ j := by exact_mod_cast (by simpa [Nat.mul_comm] using (stack hk hkd).le : k * A ≤ j)
+    have hp : (k : ℝ) / j ≤ 1 / A := (div_le_div_iff₀ hj' ha').mpr (by simpa using hs)
+    linarith [lossRate_shrink ha hu hshrink]
 
 /-- At least three quarters of the vertices admit an interval assignment of
 width `ceil (512 * log (2*m)) * L`. The graph may contain directed cycles. -/
@@ -300,6 +334,116 @@ theorem stretch {s : Finset V} (hs : 0 < s.card) (hL : PathBound E L) :
   refine ⟨w, J, hw, ?_⟩
   have h : (3 : ℝ) * s.card ≤ 4 * w.card := by linarith
   exact_mod_cast h
+
+/-- The constant in the lower bound on an interval width at the original scale. -/
+noncomputable def intervalWidthFactor (ε : ℝ) : ℝ :=
+  min (1 / 32) (((32 / 31 : ℝ) ^ ε - 1) / 8)
+
+theorem intervalWidthFactor_pos {ε : ℝ} (hε : 0 < ε) : 0 < intervalWidthFactor ε :=
+  lt_min (by norm_num) (by linarith [Real.one_lt_rpow (by norm_num : (1 : ℝ) < 32 / 31) hε])
+
+/-- At the original scale, block widths are bounded below by a fixed power
+of the block size. The decrease of the loss budget at a balanced split
+pays for its depth-first search stack. -/
+theorem intervals_at_original_scale {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (s : Finset V) (hL : PathBound E L) :
+    ∃ (w : Finset V) (_ : IntervalLayout E w L
+        (fun u d => intervalWidthFactor ε * (u : ℝ) ^ (1 - ε) ≤ (d : ℝ))),
+      w ⊆ s ∧ 3 * s.card ≤ 4 * w.card := by
+  let c := intervalWidthFactor ε
+  let width (j : ℕ) := ⌈c * (max 1 (j : ℝ)) ^ (1 - ε)⌉₊
+  let rate (j : ℕ) := 1 / 4 - (max 1 (j : ℝ)) ^ (-ε) / 8
+  have hc : 0 < c := intervalWidthFactor_pos hε
+  have hc₀ : c ≤ 1 / 32 := min_le_left _ _
+  have hc₁ : c ≤ ((32 / 31 : ℝ) ^ ε - 1) / 8 := min_le_right _ _
+  have expon : 0 ≤ 1 - ε := by linarith
+  have neg : -ε ≤ 0 := by linarith
+  have bound (j : ℕ) : 1 / 8 ≤ rate j := by
+    have h := Real.rpow_le_rpow_of_exponent_le (le_max_left (1 : ℝ) (j : ℝ)) neg
+    rw [Real.rpow_zero] at h
+    dsimp [rate]
+    linarith
+  have hmono : Monotone rate := by
+    intro a b hab
+    have he : (a : ℝ) ≤ b := by exact_mod_cast hab
+    have hp := Real.rpow_le_rpow_of_nonpos (by positivity : 0 < max 1 (a : ℝ))
+      (max_le_max_left 1 he) neg
+    dsimp [rate]
+    linarith
+  have stack {j k : ℕ} (hk : 0 < k) (hlt : k < width j) :
+      0 < j ∧ (k : ℝ) < c * (j : ℝ) ^ (1 - ε) := by
+    have hr : (k : ℝ) < c * (max 1 (j : ℝ)) ^ (1 - ε) :=
+      lt_of_not_ge fun h => (not_le_of_gt hlt) (Nat.ceil_le.mpr h)
+    have hj : 0 < j := by
+      by_contra hz
+      have hj₀ : j = 0 := by omega
+      have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast hk
+      simp [hj₀] at hr
+      linarith
+    have hj₁ : (1 : ℝ) ≤ j := by exact_mod_cast hj
+    exact ⟨hj, by simpa [max_eq_right hj₁] using hr⟩
+  let I : PathBudget E s L :=
+    ⟨fun _ => 0, fun _ => L, ?_, fun h => by simpa using hL _ h.path⟩
+  case refine_1 =>
+    intro v _
+    exact ⟨hL [v] (by simp [DirectedPath]), le_rfl⟩
+  have hwpos (j : ℕ) : 0 < width j := by
+    have hp : 0 < c * (max 1 (j : ℝ)) ^ (1 - ε) := by positivity
+    exact Nat.ceil_pos.mpr hp
+  have hroom {u j : ℕ} (h : u ≤ j) :
+      c * (u : ℝ) ^ (1 - ε) ≤ (1 * width j : ℕ) := by
+    have huv : (u : ℝ) ≤ j := by exact_mod_cast h
+    have hp := Real.rpow_le_rpow (by positivity : (0 : ℝ) ≤ u)
+      (huv.trans (le_max_right 1 (j : ℝ))) expon
+    simpa [width] using (mul_le_mul_of_nonneg_left hp hc.le).trans (Nat.le_ceil _)
+  have hshort {j k : ℕ} (hk : 0 < k) (hk' : k < width j) : 32 * k < j := by
+    obtain ⟨hj, hfit⟩ := stack hk hk'
+    have hj₁ : (1 : ℝ) ≤ j := by exact_mod_cast hj
+    have hp : (j : ℝ) ^ (1 - ε) ≤ j := by
+      simpa using Real.rpow_le_rpow_of_exponent_le hj₁ (show 1 - ε ≤ 1 by linarith)
+    have h : (32 : ℝ) * k < j := calc
+      _ < 32 * (c * (j : ℝ) ^ (1 - ε)) := mul_lt_mul_of_pos_left hfit (by norm_num)
+      _ = (32 * c) * (j : ℝ) ^ (1 - ε) := by ring
+      _ ≤ 1 * (j : ℝ) ^ (1 - ε) := mul_le_mul_of_nonneg_right (by linarith)
+        (by positivity)
+      _ ≤ j := by simpa using hp
+    exact_mod_cast h
+  have hcharge {j u k : ℕ} (hk : 0 < k) (hk' : k < width j) (hu : 0 < u)
+      (hshr : 32 * u ≤ 31 * j) : rate u + (k : ℝ) / j ≤ rate j := by
+    obtain ⟨hj, hfit⟩ := stack hk hk'
+    have hj₀ : (0 : ℝ) < j := by exact_mod_cast hj
+    have hu₀ : (0 : ℝ) < u := by exact_mod_cast hu
+    have hj₁ : (1 : ℝ) ≤ j := by exact_mod_cast hj
+    have hu₁ : (1 : ℝ) ≤ u := by exact_mod_cast hu
+    have hshr' : (32 : ℝ) * u ≤ 31 * j := by exact_mod_cast hshr
+    have hp := Real.rpow_le_rpow_of_nonpos hu₀
+      (show (u : ℝ) ≤ (31 / 32 : ℝ) * j by linarith) neg
+    rw [Real.mul_rpow (by norm_num) hj₀.le,
+      show (31 / 32 : ℝ) = (32 / 31 : ℝ)⁻¹ by norm_num,
+      Real.inv_rpow (by norm_num), Real.rpow_neg (by norm_num : 0 ≤ (32 / 31 : ℝ)),
+      inv_inv] at hp
+    have hdiv : (k : ℝ) / j ≤ c * (j : ℝ) ^ (-ε) := by
+      apply (div_le_iff₀ hj₀).mpr
+      have he : (j : ℝ) ^ (-ε) * j = (j : ℝ) ^ (1 - ε) := by
+        simpa only [Real.rpow_one, show -ε + 1 = 1 - ε by ring] using
+          (Real.rpow_add hj₀ (-ε) 1).symm
+      simpa only [mul_assoc, he] using hfit.le
+    have hcap := mul_le_mul_of_nonneg_right hc₁
+      (Real.rpow_nonneg hj₀.le (-ε))
+    dsimp [rate]
+    rw [max_eq_right hj₁, max_eq_right hu₁]
+    nlinarith only [hp, hdiv, hcap]
+  obtain ⟨w, J, hw, hs, _⟩ := retainIntervals
+    (Width := fun u d => c * (u : ℝ) ^ (1 - ε) ≤ (d : ℝ))
+    1 (by decide) width rate hwpos (fun h _ => hroom h) bound hmono
+    hshort hcharge s I
+  have hr : rate s.card ≤ 1 / 4 := by
+    dsimp [rate]
+    have hp : 0 ≤ (max 1 (s.card : ℝ)) ^ (-ε) := by positivity
+    linarith
+  have hmul := mul_le_mul_of_nonneg_left hr (Nat.cast_nonneg s.card : (0 : ℝ) ≤ _)
+  have hcard : (3 : ℝ) * s.card ≤ 4 * w.card := by linarith only [hs.trans hmul]
+  exact ⟨w, by simpa only [Nat.one_mul] using J, hw, by exact_mod_cast hcard⟩
 
 end DirectedPath
 end Green88

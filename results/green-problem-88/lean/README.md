@@ -49,8 +49,11 @@ $g(m)\le n \iff m\le H(n)$.
 | [`reciprocal_exponents`](Green88/ReciprocalExponents.lean) | The limits of $\log G(n)/\log n$ and $\log g(m)/\log m$ are $\rho_3$ and $1/\rho_3$, where $\rho_3=\sup_{n\ge2}\log G(n)/\log n$. |
 | [`optimal_power_exponent`](Green88/ReciprocalExponents.lean) | The supremum of exponents $b$ admitting one constant $c>0$ with $g(m)\ge c m^b$ at every positive order is $1/\rho_3$. |
 | [`path_lower_bound_with_log`](Green88/PathEndpoint.lean) | Some constant $c>0$ satisfies $g(m)\ge c m^{1/\rho_3}/(\log(2m))^{1/3}$ for every $m\ge1$. |
+| [`rectangular_path_cap`](Green88/RectangularEndpoint.lean) | There is an absolute $C$ such that a tournament of order $m$ with three path caps $n_i$ satisfies $m\le C(n_0n_1n_2)^{\rho_3/3}$. |
+| [`rectangular_path_endpoint`](Green88/RectangularEndpoint.lean) | The same bound with the exact longest path lengths $L_i$, as in Theorem 3 of the provisional manuscript. |
+| [`path_lower_bound_at_optimal_exponent`](Green88/RectangularEndpoint.lean) | One constant $c>0$ gives $g(m)\ge c m^{1/\rho_3}$ for every $m\ge1$. |
 
-The proof constructs a 2-comparable embedding of at least three quarters
+The logarithmic comparison constructs a 2-comparable embedding of at least three quarters
 of the vertices in a box with sides $AL_0,L_1,L_2$, where
 $A=\lceil512\log(2m)\rceil$ and $L_i$ are the three path caps. The interval
 recursion uses a depth-first search from a vertex maximizing the starting
@@ -60,6 +63,15 @@ enlarged side into slabs gives the finite comparison. Taking three
 lexicographic products with cyclically permuted coordinates gives the cube
 root in the logarithmic bound. The grid result gives
 [`1 ≤ gridExponent` and `gridExponent < 2`](Green88/GridExponent.lean).
+
+For the rectangular endpoint, the interval recursion keeps blocks at the
+original first-coordinate scale, with widths bounded below by a constant
+times the block size to the power $1-1/10000$. Within a size range the
+proof uses either a large planar matching or equal-sized chunks in rows
+or columns. Independent offset choices in consecutive coordinate buckets
+give a finite counting argument. The resulting estimates sum
+geometrically, using the explicit $28$-point grid witness to bound
+$\rho_3$ away from $3/2$.
 
 Paths are simple and their lengths count vertices. The three colors are
 indexed by `Fin 3`. The rectangular bounds use zero-based coordinates with
@@ -95,11 +107,14 @@ import Green88
 #print axioms Green88.ColoredTournament.reciprocal_exponents
 #print axioms Green88.ColoredTournament.optimal_power_exponent
 #print axioms Green88.ColoredTournament.path_lower_bound_with_log
+#print axioms Green88.ColoredTournament.rectangular_path_cap
+#print axioms Green88.ColoredTournament.rectangular_path_endpoint
+#print axioms Green88.ColoredTournament.path_lower_bound_at_optimal_exponent
 LEAN
 ```
 
 The command loads the built modules and reports each declaration's
-transitive axiom dependencies. Each of the four declarations reports
+transitive axiom dependencies. Each of the seven declarations reports
 `[propext, Classical.choice, Quot.sound]`.
 
 The earlier grid, modular, higher-dimensional, and color-avoidance
@@ -119,11 +134,11 @@ lake env lean --trust=0 ReplayProject.lean
 and uses Lean's `Environment.replay` to re-add the safe, nonpartial
 declarations in dependency order. It starts with an environment containing
 the built external modules, including Lean and Mathlib. The script checks that the
-four target declarations are recovered in the replayed environment.
+seven target declarations are recovered in the replayed environment.
 
 ```text
-Replaying 567 safe, nonpartial declarations in 32 Green88 modules.
-PASS: recovered all four target declarations in the replayed environment.
+Replaying 737 safe, nonpartial declarations in 38 Green88 modules.
+PASS: recovered all 7 target declarations in the replayed environment.
 ```
 
 ### Optional Mathlib cache
@@ -140,7 +155,10 @@ lake exe cache get \
   Mathlib.Data.Nat.Prime.Basic Mathlib.Data.ZMod.Basic \
   Mathlib.Data.Fintype.Order Mathlib.Data.Fin.VecNotation \
   Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option Mathlib.Data.Nat.Log \
-  Mathlib.Algebra.Order.BigOperators.Group.Finset
+  Mathlib.Algebra.Order.BigOperators.Group.Finset \
+  Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics \
+  Mathlib.Analysis.SpecificLimits.Basic Mathlib.Data.Prod.Lex \
+  Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 ```
 
 If the native cache executable fails to launch on macOS, use Lake's
@@ -156,7 +174,10 @@ lake env lean --run .lake/packages/mathlib/Cache/Main.lean get \
   Mathlib.Data.Nat.Prime.Basic Mathlib.Data.ZMod.Basic \
   Mathlib.Data.Fintype.Order Mathlib.Data.Fin.VecNotation \
   Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option Mathlib.Data.Nat.Log \
-  Mathlib.Algebra.Order.BigOperators.Group.Finset
+  Mathlib.Algebra.Order.BigOperators.Group.Finset \
+  Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics \
+  Mathlib.Analysis.SpecificLimits.Basic Mathlib.Data.Prod.Lex \
+  Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 ```
 
 ## Reading the proof
@@ -180,10 +201,13 @@ lake env lean --run .lake/packages/mathlib/Cache/Main.lean get \
 | [TournamentGrid.lean](Green88/TournamentGrid.lean) | Heights for an arbitrary tournament and the bound on ordered incomparable pairs |
 | [SparseGrid.lean](Green88/SparseGrid.lean), [GridCleaning.lean](Green88/GridCleaning.lean), [GridPower.lean](Green88/GridPower.lean) | Counting with coarse section chains, discarding defects, and deriving the power bound |
 | [TournamentStrict.lean](Green88/TournamentStrict.lean), [GeneralColorAvoiding.lean](Green88/GeneralColorAvoiding.lean) | The strict square-root estimate at small orders and the unconditional path theorem |
-| [PathBudget.lean](Green88/PathBudget.lean), [IntervalStretch.lean](Green88/IntervalStretch.lean) | Path allowances across ordered cuts and the logarithmic interval assignment |
+| [PathBudget.lean](Green88/PathBudget.lean), [IntervalStretch.lean](Green88/IntervalStretch.lean) | Path allowances across ordered cuts, stretched intervals, and intervals at the original scale |
 | [IntervalEmbedding.lean](Green88/IntervalEmbedding.lean), [FiniteComparison.lean](Green88/FiniteComparison.lean) | The interval-to-grid embedding and the finite comparison |
 | [ExtremalFunctions.lean](Green88/ExtremalFunctions.lean), [GridExponent.lean](Green88/GridExponent.lean) | Extremal functions, lexicographic products and the optimal grid exponent |
 | [ReciprocalExponents.lean](Green88/ReciprocalExponents.lean), [PathEndpoint.lean](Green88/PathEndpoint.lean) | Reciprocal limiting exponents and the bound with a cube-root logarithmic loss |
+| [GridExponentWitness.lean](Green88/GridExponentWitness.lean), [EndpointSampling.lean](Green88/EndpointSampling.lean) | The exact 28-point witness and the finite sampling bound for blocks |
+| [EndpointRows.lean](Green88/EndpointRows.lean), [EndpointPacking.lean](Green88/EndpointPacking.lean), [EndpointScales.lean](Green88/EndpointScales.lean) | Matching and cover alternatives, ordered chunks, and the sum over size ranges |
+| [RectangularEndpoint.lean](Green88/RectangularEndpoint.lean) | The rectangular inequality and its log-free path consequence |
 | [Modular.lean](Green88/Modular.lean) | The forbidden difference condition, injective projection, and attaining plane for the modular theorem |
 
 The proof follows the manuscript's rectangular induction and tensor

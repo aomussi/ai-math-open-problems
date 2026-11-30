@@ -6,15 +6,18 @@ open Relation DirectedPath
 
 /-- An interval is half-open: its available integer coordinates are
 `start v, ..., stop v - 1`. Vertices in a block share their interval. -/
-structure IntervalAssignment {V : Type*} [DecidableEq V] (E : V → V → Prop)
-    (s : Finset V) (d : ℕ) where
+structure IntervalLayout {V : Type*} [DecidableEq V] (E : V → V → Prop)
+    (s : Finset V) (d : ℕ) (Width : ℕ → ℕ → Prop) where
   block : V → ℕ
   start : V → ℕ
   stop : V → ℕ
   proper : ∀ v ∈ s, start v < stop v ∧ stop v ≤ d
   same : ∀ u ∈ s, ∀ v ∈ s, block u = block v → start u = start v ∧ stop u = stop v
-  room : ∀ v ∈ s, (s.filter fun u => block u = block v).card ≤ stop v - start v
+  room : ∀ v ∈ s, Width (s.filter fun u => block u = block v).card (stop v - start v)
   forward : ∀ u ∈ s, ∀ v ∈ s, E u v → block u ≠ block v → stop u ≤ start v
+
+abbrev IntervalAssignment {V : Type*} [DecidableEq V] (E : V → V → Prop)
+    (s : Finset V) (d : ℕ) := IntervalLayout E s d (· ≤ ·)
 
 namespace IntervalAssignment
 
@@ -89,14 +92,18 @@ private theorem scaleKey_lt {n a b : ℕ} {i j : Fin n} (h : a < b) :
   _ ≤ b * n := Nat.mul_le_mul_right n h
   _ ≤ _ := Nat.le_add_right _ _
 
-/-- If the nonzero-color edges between blocks respect strictly separated
-intervals, all vertices embed in a rectangle with just the first side
-given by the interval assignment. -/
-theorem comparable_rectangle {V : Type*} [DecidableEq V] (T : ColoredTournament V)
-    {s : Finset V} {d n₁ n₂ : ℕ} (J : IntervalAssignment (T.avoid 0) s d)
+/-- The two unexpanded coordinates distinguish all vertices. Across different
+blocks, any first coordinates from the respective intervals give comparable triples. -/
+theorem planar_labels {V : Type*} [DecidableEq V] (T : ColoredTournament V)
+    {s : Finset V} {d n₁ n₂ : ℕ} {Width : ℕ → ℕ → Prop}
+    (J : IntervalLayout (T.avoid 0) s d Width)
     (h₁ : PathBound ((T.induced s).avoid 1) n₁) (h₂ : PathBound ((T.induced s).avoid 2) n₂) :
-    ∃ S : Finset (Fin 3 → ℕ), PairwiseComparable S ∧ InRectangle ![d,n₁,n₂] S ∧
-      S.card = s.card := by
+    ∃ f g : {v // v ∈ s} → ℕ,
+      (∀ v, f v < n₁ ∧ g v < n₂) ∧ Function.Injective (fun v => (f v, g v)) ∧
+      ∀ (u v : {v // v ∈ s}) (x y : ℕ), J.block u.val ≠ J.block v.val →
+        J.start u.val ≤ x → x < J.stop u.val →
+        J.start v.val ≤ y → y < J.stop v.val →
+        Comparable (![x, f u, g u] : Fin 3 → ℕ) ![y, f v, g v] := by
   classical
   let W := {v // v ∈ s}
   let U := T.induced s
@@ -184,6 +191,75 @@ theorem comparable_rectangle {V : Type*} [DecidableEq V] (T : ColoredTournament 
     intro hn
     exact (max₂ u v ⟨he, hn⟩).elim
       (fun hp => (inc ac₂ hp).ne h) (fun hp => (inc ac₂ hp).ne h.symm)
+  have heights (v : W) : f v < n₁ ∧ g v < n₂ := by
+    have hpos₁ := height_pos H₁ v
+    have hpos₂ := height_pos H₂ v
+    have hcap₁ := height_le sub₁ h₁ v
+    have hcap₂ := height_le sub₂ h₂ v
+    dsimp [f, g]
+    omega
+  have fginj : Function.Injective (fun v => (f v, g v)) := by
+    intro u v heq
+    by_contra hne
+    have impossible {u v : W} (he : U.edge u v) (hf : f u = f v) (hg : g u = g v) : False :=
+      (by decide : (1 : Fin 3) ≠ 2) ((f_tie he hf).symm.trans (g_tie he hg))
+    rcases U.total u v hne with he | he
+    · exact impossible he (congrArg Prod.fst heq) (congrArg Prod.snd heq)
+    · exact impossible he (congrArg Prod.fst heq.symm) (congrArg Prod.snd heq.symm)
+  have cross {u v : W} (he : U.edge u v) (hn : u ≠ v) (x y : ℕ)
+      (hblock : block u ≠ block v) (hax : a u ≤ x) (hpx : x < p u)
+      (hay : a v ≤ y) (hpy : y < p v) :
+      Comparable (![x, f u, g u] : Fin 3 → ℕ) ![y, f v, g v] := by
+    by_cases hq : Q u v
+    · exact Or.inl ⟨1, 2, by decide, (q_inc hq).1, (q_inc hq).2⟩
+    by_cases hq' : Q v u
+    · exact Or.inr ⟨1, 2, by decide, (q_inc hq').1, (q_inc hq').2⟩
+    have sep : p u ≤ a v ∨ p v ≤ a u := by
+      exact (Classical.not_not.mp (fun h => by
+        have hP : ¬ P u v := fun hu => h (Or.inl (hu.resolve_right (fun h' => hblock h'.1)))
+        have hP' : ¬ P v u := fun hv => h (Or.inr (hv.resolve_right (fun h' => hblock h'.1.symm)))
+        exact (q_total hn hP hP').elim hq hq'))
+    have nx : x ≠ y := sep.elim
+      (fun h => (hpx.trans_le (h.trans hay)).ne)
+      (fun h => (hpy.trans_le (h.trans hax)).ne')
+    have order (hc : U.color u v ≠ 0) : x < y :=
+      hpx.trans_le ((J.forward _ u.prop _ v.prop ⟨he, hc⟩ hblock).trans hay)
+    apply ColoredTournament.comparable_from_sections
+    · exact fun h => (nx h).elim
+    · intro (h : f u = f v)
+      have hc : U.color u v ≠ 0 := (f_tie he h).trans_ne (by decide)
+      have hi : U.color u v ≠ 2 := (f_tie he h).trans_ne (by decide)
+      have hk := tie₂ u v ⟨he, hi⟩ hc hblock hq hq'
+      exact Or.inl ⟨order hc, inc ac₂ (TransGen.single hk)⟩
+    · intro (h : g u = g v)
+      have hc : U.color u v ≠ 0 := (g_tie he h).trans_ne (by decide)
+      have hi : U.color u v ≠ 1 := (g_tie he h).trans_ne (by decide)
+      have hk := tie₁ u v ⟨he, hi⟩ hc hblock hq hq'
+      exact Or.inl ⟨order hc, inc ac₁ (TransGen.single hk)⟩
+  refine ⟨f, g, heights, fginj, ?_⟩
+  intro u v x y hn hax hpx hay hpy
+  have hne : u ≠ v := fun h => hn (congrArg (fun t : W => J.block t.val) h)
+  exact (U.total u v hne).elim (fun h => cross h hne x y hn hax hpx hay hpy)
+    (fun h => comparable_symm (cross h hne.symm y x hn.symm hay hpy hax hpx))
+
+/-- If the nonzero-color edges between blocks respect strictly separated
+intervals, all vertices embed in a rectangle with just the first side
+given by the interval assignment. -/
+theorem comparable_rectangle {V : Type*} [DecidableEq V] (T : ColoredTournament V)
+    {s : Finset V} {d n₁ n₂ : ℕ} (J : IntervalAssignment (T.avoid 0) s d)
+    (h₁ : PathBound ((T.induced s).avoid 1) n₁) (h₂ : PathBound ((T.induced s).avoid 2) n₂) :
+    ∃ S : Finset (Fin 3 → ℕ), PairwiseComparable S ∧ InRectangle ![d,n₁,n₂] S ∧
+      S.card = s.card := by
+  classical
+  let W := {v // v ∈ s}
+  let block (v : W) := J.block v.val
+  let a (v : W) := J.start v.val
+  let p (v : W) := J.stop v.val
+  let ident := Fintype.equivFin W
+  have proper (v : W) : a v < p v ∧ p v ≤ d := J.proper _ v.prop
+  have same {u v : W} (h : block u = block v) : a u = a v ∧ p u = p v :=
+    J.same _ u.prop _ v.prop h
+  obtain ⟨f, g, heights, fginj, cross⟩ := planar_labels T J h₁ h₂
   let score (v : W) := f v + g v
   let key (v : W) := score v * Fintype.card W + (ident v).val
   have strictKey {u v : W} (h : score u < score v) : key u < key v := scaleKey_lt h
@@ -237,65 +313,26 @@ theorem comparable_rectangle {V : Type*} [DecidableEq V] (T : ColoredTournament 
     intro i
     fin_cases i
     · exact (x_in v).2.trans_le (proper v).2
-    · change height H₁ v - 1 < n₁
-      have hp := height_pos H₁ v
-      have hl := height_le sub₁ h₁ v
-      omega
-    · change height H₂ v - 1 < n₂
-      have hp := height_pos H₂ v
-      have hl := height_le sub₂ h₂ v
-      omega
-  have sections {u v : W} (he : U.edge u v) (hn : u ≠ v) :
-      Comparable (point u) (point v) := by
-    by_cases hq : Q u v
-    · exact Or.inl ⟨1, 2, by decide, (q_inc hq).1, (q_inc hq).2⟩
-    by_cases hq' : Q v u
-    · exact Or.inr ⟨1, 2, by decide, (q_inc hq').1, (q_inc hq').2⟩
+    · exact (heights v).1
+    · exact (heights v).2
+  have comp {u v : W} (hne : u ≠ v) : Comparable (point u) (point v) := by
     by_cases hblock : block u = block v
     · have nx : x u ≠ x v :=
-        (lt_or_gt_of_ne (injKey.ne hn)).elim
+        (lt_or_gt_of_ne (injKey.ne hne)).elim
           (fun h => (x_order hblock h).ne) (fun h => (x_order hblock.symm h).ne')
       apply ColoredTournament.comparable_from_sections
       · exact fun h => (nx h).elim
       · intro (h : f u = f v)
-        have ng : g u ≠ g v := fun h' => by
-          have heq := (f_tie he h).symm.trans (g_tie he h')
-          exact (by decide : (1 : Fin 3) ≠ 2) heq
+        have ng : g u ≠ g v := fun h' => hne (fginj (Prod.ext h h'))
         rcases lt_or_gt_of_ne ng with hlt | hlt
         · exact Or.inl ⟨x_order hblock (strictKey (by dsimp [score]; omega)), hlt⟩
         · exact Or.inr ⟨x_order hblock.symm (strictKey (by dsimp [score]; omega)), hlt⟩
       · intro (h : g u = g v)
-        have nf : f u ≠ f v := fun h' => by
-          have heq := (f_tie he h').symm.trans (g_tie he h)
-          exact (by decide : (1 : Fin 3) ≠ 2) heq
+        have nf : f u ≠ f v := fun h' => hne (fginj (Prod.ext h' h))
         rcases lt_or_gt_of_ne nf with hlt | hlt
         · exact Or.inl ⟨x_order hblock (strictKey (by dsimp [score]; omega)), hlt⟩
         · exact Or.inr ⟨x_order hblock.symm (strictKey (by dsimp [score]; omega)), hlt⟩
-    · have sep : p u ≤ a v ∨ p v ≤ a u := by
-        exact (Classical.not_not.mp (fun h => by
-          have hP : ¬ P u v := fun hu => h (Or.inl (hu.resolve_right (fun h' => hblock h'.1)))
-          have hP' : ¬ P v u := fun hv => h (Or.inr (hv.resolve_right (fun h' => hblock h'.1.symm)))
-          exact (q_total hn hP hP').elim hq hq'))
-      have nx : x u ≠ x v := sep.elim
-        (fun h => ((x_in u).2.trans_le (h.trans (x_in v).1)).ne)
-        (fun h => ((x_in v).2.trans_le (h.trans (x_in u).1)).ne')
-      have order (hc : U.color u v ≠ 0) : x u < x v :=
-        (x_in u).2.trans_le ((J.forward _ u.prop _ v.prop ⟨he, hc⟩ hblock).trans (x_in v).1)
-      apply ColoredTournament.comparable_from_sections
-      · exact fun h => (nx h).elim
-      · intro (h : f u = f v)
-        have hc : U.color u v ≠ 0 := (f_tie he h).trans_ne (by decide)
-        have hi : U.color u v ≠ 2 := (f_tie he h).trans_ne (by decide)
-        have hk := tie₂ u v ⟨he, hi⟩ hc hblock hq hq'
-        exact Or.inl ⟨order hc, inc ac₂ (TransGen.single hk)⟩
-      · intro (h : g u = g v)
-        have hc : U.color u v ≠ 0 := (g_tie he h).trans_ne (by decide)
-        have hi : U.color u v ≠ 1 := (g_tie he h).trans_ne (by decide)
-        have hk := tie₁ u v ⟨he, hi⟩ hc hblock hq hq'
-        exact Or.inl ⟨order hc, inc ac₁ (TransGen.single hk)⟩
-  have comp {u v : W} (hne : u ≠ v) : Comparable (point u) (point v) :=
-    (U.total u v hne).elim (fun h => sections h hne)
-      (fun h => comparable_symm (sections h hne.symm))
+    · exact cross u v (x u) (x v) hblock (x_in u).1 (x_in u).2 (x_in v).1 (x_in v).2
   have injective : Function.Injective point := by
     intro u v h
     apply Classical.byContradiction

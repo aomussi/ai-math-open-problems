@@ -24,7 +24,10 @@ run_cmd do
     `Green88.ColoredTournament.finite_size_comparison,
     `Green88.ColoredTournament.reciprocal_exponents,
     `Green88.ColoredTournament.optimal_power_exponent,
-    `Green88.ColoredTournament.path_lower_bound_with_log
+    `Green88.ColoredTournament.path_lower_bound_with_log,
+    `Green88.ColoredTournament.rectangular_path_cap,
+    `Green88.ColoredTournament.rectangular_path_endpoint,
+    `Green88.ColoredTournament.path_lower_bound_at_optimal_exponent
   ]
   let base ← importModules external {} 0 (loadExts := false)
   for name in targets do
@@ -37,4 +40,4 @@ run_cmd do
   for name in targets do
     unless checked.contains name do
       throwError "target missing after replay {name}"
-  liftIO <| IO.println "PASS: recovered all four target declarations in the replayed environment."
+  liftIO <| IO.println s!"PASS: recovered all {targets.size} target declarations in the replayed environment."
