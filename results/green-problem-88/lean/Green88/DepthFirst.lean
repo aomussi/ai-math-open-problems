@@ -180,5 +180,129 @@ theorem ordered_blocks {E : V → V → Prop} {L k : ℕ} (hL : PathBound E L) (
         have hm : y ∉ f := fun he => Finset.disjoint_left.mp hdis he hy
         simpa [label, hn, hm] using hvedge x hx y hy he
 
+private theorem discovered_card {y u : Finset V} {v : V} (hv : v ∈ u) :
+    (y \ u.erase v).card = (y \ u).card + if v ∈ y then 1 else 0 := by
+  classical
+  by_cases hy : v ∈ y
+  · have eq : y \ u.erase v = insert v (y \ u) := by
+      ext x
+      by_cases hx : x = v
+      · subst x; simp [hy]
+      · simp [hx]
+    rw [eq, Finset.card_insert_of_not_mem (by simp [hv]), if_pos hy]
+  · have eq : y \ u.erase v = y \ u := by
+      ext x
+      by_cases hx : x = v
+      · subst x; simp [hy]
+      · simp [hx]
+    simp [eq, hy]
+
+private theorem rooted_search {E : V → V → Prop} {s y : Finset V} {r : V} (hr : r ∈ s)
+    (hy : y ⊆ s) {k : ℕ} (hk : 0 < k) :
+    ∃ f p u, Frontier E s f p u ∧
+      (p = [] ∧ r ∈ f ∧ (y \ u).card < k ∨
+        p.getLast? = some r ∧ (∃ v ∈ y, p.head? = some v) ∧ (y \ u).card = k) := by
+  classical
+  let Hit (f : Finset V) (p : List V) (u : Finset V) : Prop :=
+    p = [] ∧ r ∈ f ∧ (y \ u).card < k ∨
+      p.getLast? = some r ∧ (∃ v ∈ y, p.head? = some v) ∧ (y \ u).card = k
+  let Root (f : Finset V) (p : List V) : Prop :=
+    p.getLast? = some r ∨ p = [] ∧ r ∈ f
+  have enter {f u : Finset V} {p : List V} {v : V} (hv : v ∈ u)
+      (hbelow : (y \ u).card < k) (hroot : (v :: p).getLast? = some r) :
+      Hit f (v :: p) (u.erase v) ∨ (y \ u.erase v).card < k := by
+    have he := discovered_card (y := y) hv
+    by_cases hvy : v ∈ y
+    · rw [if_pos hvy] at he
+      by_cases hhit : (y \ u.erase v).card = k
+      · exact Or.inl (Or.inr ⟨hroot, ⟨v, hvy, rfl⟩, hhit⟩)
+      · exact Or.inr (by omega)
+    · rw [if_neg hvy, Nat.add_zero] at he
+      exact Or.inr (he ▸ hbelow)
+  have advance : ∀ fuel (f : Finset V) (p : List V) (u : Finset V),
+      2 * u.card + p.length = fuel → Frontier E s f p u →
+      Root f p → (y \ u).card < k →
+      ∃ done stack unseen, Frontier E s done stack unseen ∧ Hit done stack unseen := by
+    intro fuel
+    induction fuel using Nat.strong_induction_on with
+    | h fuel ih =>
+      intro f p u hf state root below
+      cases p with
+      | nil =>
+        exact ⟨f, [], u, state,
+          Or.inl ⟨rfl, (root.resolve_left (by simp)).2, below⟩⟩
+      | cons v p =>
+        have hroot : (v :: p).getLast? = some r :=
+          root.resolve_right (fun h => List.cons_ne_nil _ _ h.1)
+        by_cases next : ∃ w ∈ u, E v w
+        · obtain ⟨w, hw, he⟩ := next
+          have hnew := state.push hw (by simpa using he)
+          have hlast : (w :: v :: p).getLast? = some r := by simpa using hroot
+          rcases enter hw below hlast with hhit | hless
+          · exact ⟨f, w :: v :: p, u.erase w, hnew, hhit⟩
+          · refine ih (2 * (u.erase w).card + (w :: v :: p).length) ?_
+              f (w :: v :: p) (u.erase w) rfl hnew (Or.inl hlast) hless
+            have hp := Finset.card_pos.mpr ⟨w, hw⟩
+            rw [Finset.card_erase_of_mem hw, List.length_cons]
+            omega
+        · have hclosed : ∀ w ∈ u, ¬ E v w := fun w hw he => next ⟨w, hw, he⟩
+          have hroot' : Root (insert v f) p := by
+            cases p with
+            | nil =>
+              have eq : v = r := by simpa using hroot
+              exact Or.inr ⟨rfl, by simp [eq]⟩
+            | cons w p => exact Or.inl (by simpa using hroot)
+          refine ih (2 * u.card + p.length) ?_ (insert v f) p u rfl
+            (state.pop hclosed) hroot' below
+          simp only [List.length_cons] at hf
+          omega
+  have initial : Frontier E s ∅ [] s :=
+    ⟨by simp [DirectedPath], by simp, by simp, by simp, by simp, by simp, by simp⟩
+  have first := initial.push hr (by simp)
+  have below : (y \ s).card < k := by
+    simpa [Finset.sdiff_eq_empty_iff_subset.mpr hy] using hk
+  rcases enter hr below (show [r].getLast? = some r by rfl) with hhit | hless
+  · exact ⟨∅, [r], s.erase r, first, hhit⟩
+  · exact advance _ ∅ [r] (s.erase r) rfl first (Or.inl rfl) hless
+
+/-- A search from `r` either finishes before reaching `k` vertices of `y`, giving a
+nontrivial ordered cut, or hits the threshold with a path from `r` to a vertex of
+`y` on the active stack. In the latter case the cardinal bounds count the
+discovered target vertices and the undiscovered ones. -/
+theorem rooted_cut {E : V → V → Prop} {s y : Finset V} {r : V} (hr : r ∈ s) (hy : y ⊆ s)
+    {k : ℕ} (hk : 0 < k) (hk' : k ≤ y.card) :
+    ∃ (f u : Finset V) (p : List V), f ⊆ s ∧ u ⊆ s ∧ Disjoint f u ∧
+      (∀ a ∈ f, ∀ b ∈ u, ¬ E a b) ∧ f.card + u.card + p.length = s.card ∧
+      (p = [] ∧ 0 < f.card ∧ 0 < u.card ∨
+        DirectedPath E p ∧ p.head? = some r ∧ (∀ v ∈ p, v ∈ s) ∧
+        (∃ v ∈ y, p.getLast? = some v) ∧
+        k ≤ f.card + p.length ∧ y.card - k ≤ u.card) := by
+  classical
+  obtain ⟨f, p, u, state, hit⟩ := rooted_search hr hy hk (E := E)
+  refine ⟨f, u, p.reverse,
+    fun v hv => (state.cover v).mpr (Or.inl hv),
+    fun v hv => (state.cover v).mpr (Or.inr (Or.inr hv)),
+    Finset.disjoint_left.mpr state.done_unseen, state.closed, ?_, ?_⟩
+  · simpa [List.length_reverse, Nat.add_right_comm] using state.size
+  · have targetSizes := Finset.card_sdiff_add_card_inter y u
+    have cap : (y ∩ u).card ≤ u.card := Finset.card_le_card Finset.inter_subset_right
+    rcases hit with ⟨rfl, hrf, hlow⟩ | ⟨hfirst, ⟨v, hv, hlast⟩, hcount⟩
+    · exact Or.inl ⟨rfl, Finset.card_pos.mpr ⟨r, hrf⟩, by omega⟩
+    · have count : k ≤ f.card + p.length := by
+        have sub : y \ u ⊆ f ∪ p.toFinset := by
+          intro w hw
+          obtain ⟨hwy, hwu⟩ := Finset.mem_sdiff.mp hw
+          rcases (state.cover w).mp (hy hwy) with hf | hp | hu
+          · exact Finset.mem_union_left _ hf
+          · exact Finset.mem_union_right _ (List.mem_toFinset.mpr hp)
+          · exact (hwu hu).elim
+        rw [← hcount]
+        exact (Finset.card_le_card sub).trans
+          (by simpa [List.toFinset_card_of_nodup state.path.1] using
+            Finset.card_union_le f p.toFinset)
+      exact Or.inr ⟨reverse_path state.path, by simpa using hfirst,
+        fun w hw => (state.cover w).mpr (Or.inr (Or.inl (List.mem_reverse.mp hw))),
+        ⟨v, hv, by simpa using hlast⟩, by simpa using count, by omega⟩
+
 end DirectedPath
 end Green88

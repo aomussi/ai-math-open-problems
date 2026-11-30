@@ -86,7 +86,7 @@ theorem remove_prefactor {q C : ℝ}
   exact (not_lt_of_ge hbound) ((lt_div_iff₀ (pow_pos hz _)).1 ht)
 
 /-- Lexicographic product of two comparable sets in rectangles with independent side lengths. -/
-private theorem tensor_rectangle {r s : Fin 3 → ℕ} {S T : Finset (Fin 3 → ℕ)}
+theorem tensor_rectangle {r s : Fin 3 → ℕ} {S T : Finset (Fin 3 → ℕ)}
     (hS : PairwiseComparable S) (hT : PairwiseComparable T)
     (hr : InRectangle r S) (hs : InRectangle s T) :
     ∃ U : Finset (Fin 3 → ℕ), PairwiseComparable U ∧

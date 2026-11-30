@@ -30,7 +30,36 @@ The project also formalizes these extensions.
 | [`Green88.ColoredTournament.general_path_bound`](Green88/GeneralColorAvoiding.lean) | For some absolute $\gamma>0$ every three-colored tournament satisfies $m\le 3000(\max_i L_i)^{2-\gamma}$. |
 | [`Green88.ColoredTournament.general_color_avoiding_power`](Green88/GeneralColorAvoiding.lean) | For some absolute $\varepsilon>0$ every three-colored tournament of order $m\ge1$ has a simple directed path on at least $m^{1/2+\varepsilon}$ vertices avoiding one color. |
 
-The last two results apply to arbitrary three-colored tournaments.
+The results below also apply to arbitrary three-colored tournaments.
+
+## Finite comparison and optimal exponent
+
+Write $G(n)$ for [`gridMaximum n`](Green88/ExtremalFunctions.lean), the
+largest pairwise 2-comparable subset of the cube of side length $n$.
+Write $H(n)$ for `tournamentMaximum n`, the largest order for which all
+three color deletions have longest simple path length at most $n$. Write
+$g(m)$ for `guaranteedPath m`, the least possible maximum of the three
+longest path lengths among tournaments on $m$ vertices. The theorem
+`guaranteedPath_le_iff_le_tournamentMaximum` proves the inverse relation
+$g(m)\le n \iff m\le H(n)$.
+
+| Theorem in `Green88.ColoredTournament` | Statement |
+| --- | --- |
+| [`finite_size_comparison`](Green88/FiniteComparison.lean) | For every $n\ge1$, $G(n)\le H(n)\le C\log(2n)G(n)$, with $C=1400$ as a witness. |
+| [`reciprocal_exponents`](Green88/ReciprocalExponents.lean) | The limits of $\log G(n)/\log n$ and $\log g(m)/\log m$ are $\rho_3$ and $1/\rho_3$, where $\rho_3=\sup_{n\ge2}\log G(n)/\log n$. |
+| [`optimal_power_exponent`](Green88/ReciprocalExponents.lean) | The supremum of exponents $b$ admitting one constant $c>0$ with $g(m)\ge c m^b$ at every positive order is $1/\rho_3$. |
+| [`path_lower_bound_with_log`](Green88/PathEndpoint.lean) | Some constant $c>0$ satisfies $g(m)\ge c m^{1/\rho_3}/(\log(2m))^{1/3}$ for every $m\ge1$. |
+
+The proof constructs a 2-comparable embedding of at least three quarters
+of the vertices in a box with sides $AL_0,L_1,L_2$, where
+$A=\lceil512\log(2m)\rceil$ and $L_i$ are the three path caps. The interval
+recursion uses a depth-first search from a vertex maximizing the starting
+allowance. When the search exhausts its reachable vertices before meeting
+the target count, it supplies an ordered cut with zero loss. Cutting the
+enlarged side into slabs gives the finite comparison. Taking three
+lexicographic products with cyclically permuted coordinates gives the cube
+root in the logarithmic bound. The grid result gives
+[`1 ≤ gridExponent` and `gridExponent < 2`](Green88/GridExponent.lean).
 
 Paths are simple and their lengths count vertices. The three colors are
 indexed by `Fin 3`. The rectangular bounds use zero-based coordinates with
@@ -72,6 +101,22 @@ These are Lean's standard axioms. The grid proof uses Mathlib's triangle
 removal lemma and derives the qualitative upper bound for 2-comparable
 sets within this project.
 
+To recheck the imports with the Lean kernel and print the dependencies of
+the new theorems, run this from the same directory after the build.
+
+```sh
+lake env lean --trust=0 --stdin <<'LEAN'
+import Green88
+
+#print axioms Green88.ColoredTournament.finite_size_comparison
+#print axioms Green88.ColoredTournament.reciprocal_exponents
+#print axioms Green88.ColoredTournament.optimal_power_exponent
+#print axioms Green88.ColoredTournament.path_lower_bound_with_log
+LEAN
+```
+
+Each line reports `[propext, Classical.choice, Quot.sound]`.
+
 A first build can use prebuilt Mathlib artifacts. Run the following
 before `lake build Green88` to download the required portion of the cache.
 
@@ -83,7 +128,7 @@ lake exe cache get \
   Mathlib.Tactic.FieldSimp Mathlib.Order.Interval.Finset.Nat \
   Mathlib.Data.Nat.Prime.Basic Mathlib.Data.ZMod.Basic \
   Mathlib.Data.Fintype.Order Mathlib.Data.Fin.VecNotation \
-  Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option \
+  Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option Mathlib.Data.Nat.Log \
   Mathlib.Algebra.Order.BigOperators.Group.Finset
 ```
 
@@ -99,7 +144,7 @@ lake env lean --run .lake/packages/mathlib/Cache/Main.lean get \
   Mathlib.Tactic.FieldSimp Mathlib.Order.Interval.Finset.Nat \
   Mathlib.Data.Nat.Prime.Basic Mathlib.Data.ZMod.Basic \
   Mathlib.Data.Fintype.Order Mathlib.Data.Fin.VecNotation \
-  Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option \
+  Mathlib.Data.List.Chain Mathlib.Data.Fintype.Option Mathlib.Data.Nat.Log \
   Mathlib.Algebra.Order.BigOperators.Group.Finset
 ```
 
@@ -124,6 +169,10 @@ lake env lean --run .lake/packages/mathlib/Cache/Main.lean get \
 | [TournamentGrid.lean](Green88/TournamentGrid.lean) | Heights for an arbitrary tournament and the bound on ordered incomparable pairs |
 | [SparseGrid.lean](Green88/SparseGrid.lean), [GridCleaning.lean](Green88/GridCleaning.lean), [GridPower.lean](Green88/GridPower.lean) | Counting with coarse section chains, discarding defects, and deriving the power bound |
 | [TournamentStrict.lean](Green88/TournamentStrict.lean), [GeneralColorAvoiding.lean](Green88/GeneralColorAvoiding.lean) | The strict square-root estimate at small orders and the unconditional path theorem |
+| [PathBudget.lean](Green88/PathBudget.lean), [IntervalStretch.lean](Green88/IntervalStretch.lean) | Path allowances across ordered cuts and the logarithmic interval assignment |
+| [IntervalEmbedding.lean](Green88/IntervalEmbedding.lean), [FiniteComparison.lean](Green88/FiniteComparison.lean) | The interval-to-grid embedding and the finite comparison |
+| [ExtremalFunctions.lean](Green88/ExtremalFunctions.lean), [GridExponent.lean](Green88/GridExponent.lean) | Extremal functions, lexicographic products and the optimal grid exponent |
+| [ReciprocalExponents.lean](Green88/ReciprocalExponents.lean), [PathEndpoint.lean](Green88/PathEndpoint.lean) | Reciprocal limiting exponents and the bound with a cube-root logarithmic loss |
 | [Modular.lean](Green88/Modular.lean) | The forbidden difference condition, injective projection, and attaining plane for the modular theorem |
 
 The proof follows the manuscript's rectangular induction and tensor
