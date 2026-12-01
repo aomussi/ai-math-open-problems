@@ -1,7 +1,9 @@
-# Cuboid construction certificates
+# Numerical certificates for Green’s Problem 88
 
-These are the coordinate files and checker for the three constructions
-in Appendix C of the revised Green 88 manuscript by Shuma Sato.
+## Cuboid construction certificates
+
+These are the coordinate files and checker for the three cuboid
+constructions in the revised Green 88 manuscript by Shuma Sato.
 
 Let $G(n)$ be the largest size of a pairwise 2-comparable subset of
 $[n]^3$ and let $\rho_3=\sup_{n\ge2}\log G(n)/\log n$. Each data file
@@ -32,7 +34,7 @@ The [checker](verify_boxes.py) uses the Python standard library. It
 checks every pair using integer comparisons and verifies that
 $\sum_B v_B^a>1$ at the stated rational test exponents. For 10 cuboids
 it compares integer powers at $a=31/60$. It also verifies the two integer
-inequalities used in Appendix C to bound the exponent of the symmetric
+inequalities used in the manuscript to bound the exponent of the symmetric
 five-cuboid family of Gowers and Long. For the larger families it bounds
 each power from below using successive integer square roots and reports
 the margin over one and the resulting exponent bounds.
@@ -47,3 +49,15 @@ the margin over one and the resulting exponent bounds.
 - Each entry of `boxes` gives a pair of zero-based boundary indices for
   each of the three axes, in order. Two open intervals are ordered when
   the end of the first is at or before the start of the second.
+
+## Numerical bound on the comparison coefficient
+
+The [Lean proof](../lean/Green88/ConstantComparison364.lean#L138) gives the
+comparison with coefficient $364$. The [rational checker](verify_comparison.py)
+checks the finite series bounds used in the manuscript to obtain the
+sharper coefficient $363.689548$. From the repository root, run with
+Python 3.10 or later and assertions enabled.
+
+```sh
+python3 results/green-problem-88/certificate/verify_comparison.py
+```

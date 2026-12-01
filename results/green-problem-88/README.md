@@ -25,20 +25,24 @@ have directed cycles.
 Let $H(\mathbf n)$ be the largest order of a three-colored tournament
 where deleting color $i$ leaves no simple directed path with more than
 $n_i$ vertices. The Lean proof gives
-$M(\mathbf n)\le H(\mathbf n)\le 11{,}400\,M(\mathbf n)$ for every triple
+$M(\mathbf n)\le H(\mathbf n)\le 364\,M(\mathbf n)$ for every triple
 of positive caps. With equal caps this gives
-$G(n)\le H(n)\le 11{,}400\,G(n)$. The optimal path exponent is
+$G(n)\le H(n)\le 364\,G(n)$. The optimal path exponent is
 $1/\rho_3$, where $\rho_3=\sup_{n\ge2}\log G(n)/\log n$, and the guaranteed
-path length satisfies $g(m)\ge(m/11{,}400)^{1/\rho_3}$ at every order.
-[Lean 4 theorem](lean/Green88/ConstantComparison.lean) · [Verification instructions](lean/README.md#verification)
+path length satisfies $g(m)\ge(m/364)^{1/\rho_3}$ at every order.
+[Lean 4 theorems](lean/Green88/ConstantComparison364.lean#L138) · [Verification instructions](lean/README.md#verification)
+
+The [rational certificate](certificate/README.md#numerical-bound-on-the-comparison-coefficient)
+checks the numerical inequalities used in the manuscript to obtain
+$H(\mathbf n)<363.689548\,M(\mathbf n)$ for positive caps.
 
 ## Cuboid construction certificates
 
 The 10-, 43-, and 1,882-cuboid constructions give lower bounds on the grid
 exponent $\rho_3$. The 1,882-cuboid construction gives $\rho_3>1.558737$
 and hence $1/\rho_3<0.64154488533629$. The coordinate files and integer
-checker reproduce the numerical bounds in Appendix C of the revised
-manuscript. [Data and verification instructions](certificate/README.md)
+checker reproduce the numerical bounds in the revised manuscript.
+[Data and verification instructions](certificate/README.md#cuboid-construction-certificates)
 
 ## Lean 4 formalization
 
