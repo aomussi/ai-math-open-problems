@@ -53,7 +53,7 @@ $\mathbf n$. The declarations below are in `Green88.ColoredTournament`.
 | [`rectangular_constant_comparison`](Green88/ConstantComparison.lean) | $M(\mathbf n)\le H(\mathbf n)\le 11400\,M(\mathbf n)$ for separate caps. |
 | [`finite_size_constant_comparison`](Green88/ConstantComparison.lean) | $G(n)\le H(n)\le 11400\,G(n)$ for every $n$. |
 | [`constant_rectangular_cap`](Green88/ConstantComparison.lean) | A tournament under caps $\mathbf n$ has at most $11400\,M(\mathbf n)$ vertices. |
-| [`rectangular_path_endpoint_11400`](Green88/ConstantComparison.lean) | $|T|\le 11400(L_0L_1L_2)^{\rho_3/3}$ with the actual longest paths. |
+| [`rectangular_path_endpoint_11400`](Green88/ConstantComparison.lean) | $\lvert T\rvert\le 11400(L_0L_1L_2)^{\rho_3/3}$ with the actual longest path lengths. |
 | [`path_lower_bound_11400`](Green88/ConstantComparison.lean) | $g(m)\ge(m/11400)^{1/\rho_3}$ at every order. |
 
 The proof schedules a vertex-disjoint family of paths of a common length.

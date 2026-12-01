@@ -22,12 +22,15 @@ and the [proof outline](extensions.md#general-three-colored-tournaments)
 cover arbitrary tournaments, including those where all color deletions
 have directed cycles.
 
-The finite-size comparison $G(n)\le H(n)\le 1400\log(2n)G(n)$ identifies
-the optimal path exponent as $1/\rho_3$, where $\rho_3$ is the optimal
-grid exponent. A threefold product of the one-coordinate embedding gives
-$g(m)\ge c\,m^{1/\rho_3}/(\log(2m))^{1/3}$ for some absolute $c>0$
-at every order $m\ge1$.
-[Statements and Lean 4 verification](lean/README.md#finite-comparison-and-optimal-exponent)
+Let $H(\mathbf n)$ be the largest order of a three-colored tournament
+where deleting color $i$ leaves no simple directed path with more than
+$n_i$ vertices. The Lean proof gives
+$M(\mathbf n)\le H(\mathbf n)\le 11{,}400\,M(\mathbf n)$ for every triple
+of positive caps. With equal caps this gives
+$G(n)\le H(n)\le 11{,}400\,G(n)$. The optimal path exponent is
+$1/\rho_3$, where $\rho_3=\sup_{n\ge2}\log G(n)/\log n$, and the guaranteed
+path length satisfies $g(m)\ge(m/11{,}400)^{1/\rho_3}$ at every order.
+[Lean 4 theorem](lean/Green88/ConstantComparison.lean) · [Verification instructions](lean/README.md#verification)
 
 ## Lean 4 formalization
 
