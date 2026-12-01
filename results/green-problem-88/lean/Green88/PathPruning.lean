@@ -28,12 +28,14 @@ theorem PathBoundOn.empty_of_zero {V : Type*} {E : V → V → Prop} {s : Finset
 
 variable {V : Type*} [DecidableEq V] {E : V → V → Prop}
 
-private structure PathFamily (E : V → V → Prop) (s : Finset V)
+/-- A disjoint family of paths selected at a single length. -/
+structure PathFamily (E : V → V → Prop) (s : Finset V)
     (length : ℕ) (F : Finset (List V)) : Prop where
   valid : ∀ p ∈ F, DirectedPath E p ∧ p.length = length ∧ p.toFinset ⊆ s
   disjoint : (F : Set (List V)).PairwiseDisjoint List.toFinset
 
-private theorem exists_maximal_family (E : V → V → Prop) (s : Finset V) {length : ℕ}
+/-- Remove paths of the chosen length until the remainder has a smaller cap. -/
+theorem exists_maximal_family (E : V → V → Prop) (s : Finset V) {length : ℕ}
     (hlen : 0 < length) :
     ∃ F : Finset (List V), PathFamily E s length F ∧
       PathBoundOn E (s \ F.biUnion List.toFinset) (length-1) := by

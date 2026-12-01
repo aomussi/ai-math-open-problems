@@ -9,3 +9,4 @@ public import Green88.ReciprocalExponents
 public import Green88.PathEndpoint
 public import Green88.RectangularEndpoint
 public import Green88.ConstantComparison
+public import Green88.ConstantComparison364

@@ -50,13 +50,31 @@ $\mathbf n$. The declarations below are in `Green88.ColoredTournament`.
 
 | Declaration | Statement |
 | --- | --- |
+| [rectangular_constant_comparison_364](Green88/ConstantComparison364.lean) | $M(\mathbf n)\le H(\mathbf n)\le 364\,M(\mathbf n)$ for separate caps. |
+| [finite_size_constant_comparison_364](Green88/ConstantComparison364.lean) | $G(n)\le H(n)\le 364\,G(n)$ for every $n$. |
+| [constant_rectangular_cap_364](Green88/ConstantComparison364.lean) | A tournament under caps $\mathbf n$ has at most $364\,M(\mathbf n)$ vertices. |
+| [rectangular_path_endpoint_364](Green88/ConstantComparison364.lean) | $\lvert T\rvert\le364(L_0L_1L_2)^{\rho_3/3}$ with the actual longest path lengths. |
+| [path_lower_bound_364](Green88/ConstantComparison364.lean) | $g(m)\ge(m/364)^{1/\rho_3}$ at every order. |
+
+The proof uses [pack_disjoint_paths](Green88/VariablePathPacking.lean)
+for paths of arbitrary individual lengths. The sweep counts the deleted
+paths with weights on a finite set of scales. The harmonic sum bound
+follows by induction from diagonal concatenation of grid boxes.
+[ScaleWeightCertificate.lean](Green88/ScaleWeightCertificate.lean)
+checks the bounds for 2048 subdivisions using integer divisions, with
+the lower and upper sums rounded in opposite directions.
+
+The earlier comparison with coefficient $11{,}400$ is also available.
+
+| Declaration | Statement |
+| --- | --- |
 | [`rectangular_constant_comparison`](Green88/ConstantComparison.lean) | $M(\mathbf n)\le H(\mathbf n)\le 11400\,M(\mathbf n)$ for separate caps. |
 | [`finite_size_constant_comparison`](Green88/ConstantComparison.lean) | $G(n)\le H(n)\le 11400\,G(n)$ for every $n$. |
 | [`constant_rectangular_cap`](Green88/ConstantComparison.lean) | A tournament under caps $\mathbf n$ has at most $11400\,M(\mathbf n)$ vertices. |
 | [`rectangular_path_endpoint_11400`](Green88/ConstantComparison.lean) | $\lvert T\rvert\le 11400(L_0L_1L_2)^{\rho_3/3}$ with the actual longest path lengths. |
 | [`path_lower_bound_11400`](Green88/ConstantComparison.lean) | $g(m)\ge(m/11400)^{1/\rho_3}$ at every order. |
 
-The proof schedules a vertex-disjoint family of paths of a common length.
+The proof with coefficient $11{,}400$ schedules a vertex-disjoint family of paths of a common length.
 It uses one-sided wait counts, the three-row splice, and the existing
 interval embedding to bound the number of removed vertices. The greedily
 reduced boxes fit in 95 copies of the starting box by concatenating along
@@ -139,6 +157,12 @@ import Green88
 #print axioms Green88.ColoredTournament.finite_size_constant_comparison
 #print axioms Green88.ColoredTournament.rectangular_path_endpoint_11400
 #print axioms Green88.ColoredTournament.path_lower_bound_11400
+#print axioms Green88.ColoredTournament.pack_disjoint_paths
+#print axioms Green88.ColoredTournament.constant_rectangular_cap_364
+#print axioms Green88.ColoredTournament.rectangular_constant_comparison_364
+#print axioms Green88.ColoredTournament.finite_size_constant_comparison_364
+#print axioms Green88.ColoredTournament.rectangular_path_endpoint_364
+#print axioms Green88.ColoredTournament.path_lower_bound_364
 LEAN
 ```
 
@@ -166,8 +190,8 @@ the built external modules, including Lean and Mathlib. The script checks that a
 target declarations are recovered in the replayed environment.
 
 ```text
-Replaying 1153 safe, nonpartial declarations in 47 Green88 modules.
-PASS: recovered all 13 target declarations in the replayed environment.
+Replaying 1796 safe, nonpartial declarations in 68 Green88 modules.
+PASS: recovered all 19 target declarations in the replayed environment.
 ```
 
 ### Optional Mathlib cache
@@ -182,7 +206,16 @@ awk '$1 == "public" && $2 == "import" && $3 ~ /^Mathlib[.]/ {print $3}' \
 
 ## Reading the proof
 
-The constant comparison starts with the placement rule in
+The proof with coefficient $364$ uses the [row clock for unequal
+lengths](Green88/VariablePathClock.lean). The count of [matches within each
+row](Green88/MatchingDeficit.lean) charges unmatched slots to the waits.
+The [packing proof](Green88/MatchedPacking.lean) uses the three-row splice
+and interval embedding to bound the number of matched pairs. The
+[two-color sweep](Green88/PathSweep.lean) supplies the remaining caps,
+and [the finite weight bounds](Green88/ScaleWeights.lean) allocate the
+weight of each path across different caps.
+
+The proof with coefficient $11{,}400$ starts with the placement rule in
 [PathClock.lean](Green88/PathClock.lean). [IntervalCounts.lean](Green88/IntervalCounts.lean)
 counts the failing endpoints and gives the row cut that retains one quarter
 of the early candidates. [RowComponents.lean](Green88/RowComponents.lean),
