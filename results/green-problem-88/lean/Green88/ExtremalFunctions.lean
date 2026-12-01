@@ -103,6 +103,13 @@ private theorem boxSize_permute {r : Fin 3 → ℕ} {m : ℕ} (h : BoxSize r m) 
     obtain ⟨p, hp, rfl⟩ := Finset.mem_map.mp hx
     exact hr p hp (e i)
 
+/-- Permuting the three axes preserves the extremal size of a box. -/
+theorem boxMaximum_permute (r : Fin 3 → ℕ) (e : Fin 3 ≃ Fin 3) :
+    boxMaximum (fun i => r (e i)) = boxMaximum r := by
+  refine le_antisymm ?_ (le_boxMaximum (boxSize_permute (boxMaximum_attained r) e))
+  simpa only [Equiv.apply_symm_apply] using
+    le_boxMaximum (boxSize_permute (boxMaximum_attained (fun i => r (e i))) e.symm)
+
 /-- Three lexicographic products with cyclically permuted axes yield a cube. -/
 theorem boxMaximum_cube_le (r : Fin 3 → ℕ) :
     boxMaximum r ^ 3 ≤ gridMaximum (volume r) := by

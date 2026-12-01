@@ -43,6 +43,28 @@ longest path lengths among tournaments on $m$ vertices. The theorem
 `guaranteedPath_le_iff_le_tournamentMaximum` proves the inverse relation
 $g(m)\le n \iff m\le H(n)$.
 
+The constant-factor theorem uses $M(\mathbf n)$ for the largest
+2-comparable set in the box with side lengths $\mathbf n$ and
+$H(\mathbf n)$ for the largest tournament order under the three path caps
+$\mathbf n$. The declarations below are in `Green88.ColoredTournament`.
+
+| Declaration | Statement |
+| --- | --- |
+| [`rectangular_constant_comparison`](Green88/ConstantComparison.lean) | $M(\mathbf n)\le H(\mathbf n)\le 11400\,M(\mathbf n)$ for separate caps. |
+| [`finite_size_constant_comparison`](Green88/ConstantComparison.lean) | $G(n)\le H(n)\le 11400\,G(n)$ for every $n$. |
+| [`constant_rectangular_cap`](Green88/ConstantComparison.lean) | A tournament under caps $\mathbf n$ has at most $11400\,M(\mathbf n)$ vertices. |
+| [`rectangular_path_endpoint_11400`](Green88/ConstantComparison.lean) | $|T|\le 11400(L_0L_1L_2)^{\rho_3/3}$ with the actual longest paths. |
+| [`path_lower_bound_11400`](Green88/ConstantComparison.lean) | $g(m)\ge(m/11400)^{1/\rho_3}$ at every order. |
+
+The proof schedules a vertex-disjoint family of paths of a common length.
+It uses one-sided wait counts, the three-row splice, and the existing
+interval embedding to bound the number of removed vertices. The greedily
+reduced boxes fit in 95 copies of the starting box by concatenating along
+two axes. The common-length instance of the packing lemma suffices because
+each deletion round takes paths of exactly the cutoff length.
+
+The earlier comparisons and exponent statements are also available.
+
 | Theorem in `Green88.ColoredTournament` | Statement |
 | --- | --- |
 | [`finite_size_comparison`](Green88/FiniteComparison.lean) | For every $n\ge1$, $G(n)\le H(n)\le C\log(2n)G(n)$, with $C=1400$ as a witness. |
@@ -50,7 +72,7 @@ $g(m)\le n \iff m\le H(n)$.
 | [`optimal_power_exponent`](Green88/ReciprocalExponents.lean) | The supremum of exponents $b$ admitting one constant $c>0$ with $g(m)\ge c m^b$ at every positive order is $1/\rho_3$. |
 | [`path_lower_bound_with_log`](Green88/PathEndpoint.lean) | Some constant $c>0$ satisfies $g(m)\ge c m^{1/\rho_3}/(\log(2m))^{1/3}$ for every $m\ge1$. |
 | [`rectangular_path_cap`](Green88/RectangularEndpoint.lean) | There is an absolute $C$ such that a tournament of order $m$ with three path caps $n_i$ satisfies $m\le C(n_0n_1n_2)^{\rho_3/3}$. |
-| [`rectangular_path_endpoint`](Green88/RectangularEndpoint.lean) | The same bound with the exact longest path lengths $L_i$, as in Theorem 3 of the provisional manuscript. |
+| [`rectangular_path_endpoint`](Green88/RectangularEndpoint.lean) | The power bound with the exact longest path lengths $L_i$ and an unspecified absolute constant. |
 | [`path_lower_bound_at_optimal_exponent`](Green88/RectangularEndpoint.lean) | One constant $c>0$ gives $g(m)\ge c m^{1/\rho_3}$ for every $m\ge1$. |
 
 The logarithmic comparison constructs a 2-comparable embedding of at least three quarters
@@ -111,11 +133,17 @@ import Green88
 #print axioms Green88.ColoredTournament.rectangular_path_cap
 #print axioms Green88.ColoredTournament.rectangular_path_endpoint
 #print axioms Green88.ColoredTournament.path_lower_bound_at_optimal_exponent
+#print axioms Green88.ColoredTournament.pack_uniform_paths
+#print axioms Green88.ColoredTournament.constant_rectangular_cap
+#print axioms Green88.ColoredTournament.rectangular_constant_comparison
+#print axioms Green88.ColoredTournament.finite_size_constant_comparison
+#print axioms Green88.ColoredTournament.rectangular_path_endpoint_11400
+#print axioms Green88.ColoredTournament.path_lower_bound_11400
 LEAN
 ```
 
 The command loads the built modules and reports each declaration's
-transitive axiom dependencies. Each of the seven declarations reports
+transitive axiom dependencies. The declarations report
 `[propext, Classical.choice, Quot.sound]`.
 
 The earlier grid, modular, higher-dimensional, and color-avoidance
@@ -134,12 +162,12 @@ lake env lean --trust=0 ReplayProject.lean
 [ReplayProject.lean](ReplayProject.lean) reads the saved Green88 declarations
 and uses Lean's `Kernel.Environment.replay` to re-add the safe, nonpartial
 declarations in dependency order. It starts with an environment containing
-the built external modules, including Lean and Mathlib. The script checks that the
-seven target declarations are recovered in the replayed environment.
+the built external modules, including Lean and Mathlib. The script checks that all
+target declarations are recovered in the replayed environment.
 
 ```text
-Replaying 787 safe, nonpartial declarations in 38 Green88 modules.
-PASS: recovered all 7 target declarations in the replayed environment.
+Replaying 1153 safe, nonpartial declarations in 47 Green88 modules.
+PASS: recovered all 13 target declarations in the replayed environment.
 ```
 
 ### Optional Mathlib cache
@@ -153,6 +181,18 @@ awk '$1 == "public" && $2 == "import" && $3 ~ /^Mathlib[.]/ {print $3}' \
 ```
 
 ## Reading the proof
+
+The constant comparison starts with the placement rule in
+[PathClock.lean](Green88/PathClock.lean). [IntervalCounts.lean](Green88/IntervalCounts.lean)
+counts the failing endpoints and gives the row cut that retains one quarter
+of the early candidates. [RowComponents.lean](Green88/RowComponents.lean),
+[PathSplice.lean](Green88/PathSplice.lean), and [PathWindows.lean](Green88/PathWindows.lean)
+prove the interval order and count the candidates.
+[PathPacking.lean](Green88/PathPacking.lean) embeds those candidates.
+[PathPruning.lean](Green88/PathPruning.lean) deletes a maximal path family and
+[BoxConcatenation.lean](Green88/BoxConcatenation.lean) bounds the sum of the
+reduced-box maxima. [ConstantComparison.lean](Green88/ConstantComparison.lean)
+combines these estimates and proves the consequences at the optimal exponent.
 
 | File | Contents |
 | --- | --- |

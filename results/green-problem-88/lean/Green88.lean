@@ -8,3 +8,4 @@ public import Green88.GeneralColorAvoiding
 public import Green88.ReciprocalExponents
 public import Green88.PathEndpoint
 public import Green88.RectangularEndpoint
+public import Green88.ConstantComparison

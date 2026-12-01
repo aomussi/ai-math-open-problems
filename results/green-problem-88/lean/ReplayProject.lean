@@ -27,7 +27,13 @@ run_cmd do
     `Green88.ColoredTournament.path_lower_bound_with_log,
     `Green88.ColoredTournament.rectangular_path_cap,
     `Green88.ColoredTournament.rectangular_path_endpoint,
-    `Green88.ColoredTournament.path_lower_bound_at_optimal_exponent
+    `Green88.ColoredTournament.path_lower_bound_at_optimal_exponent,
+    `Green88.ColoredTournament.pack_uniform_paths,
+    `Green88.ColoredTournament.constant_rectangular_cap,
+    `Green88.ColoredTournament.rectangular_constant_comparison,
+    `Green88.ColoredTournament.finite_size_constant_comparison,
+    `Green88.ColoredTournament.rectangular_path_endpoint_11400,
+    `Green88.ColoredTournament.path_lower_bound_11400
   ]
   let base ← importModules external {} 0 (loadExts := false)
   for name in targets do
