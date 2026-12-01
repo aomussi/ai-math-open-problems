@@ -32,6 +32,14 @@ $1/\rho_3$, where $\rho_3=\sup_{n\ge2}\log G(n)/\log n$, and the guaranteed
 path length satisfies $g(m)\ge(m/11{,}400)^{1/\rho_3}$ at every order.
 [Lean 4 theorem](lean/Green88/ConstantComparison.lean) · [Verification instructions](lean/README.md#verification)
 
+## Cuboid construction certificates
+
+The 10-, 43-, and 1,882-cuboid constructions give lower bounds on the grid
+exponent $\rho_3$. The 1,882-cuboid construction gives $\rho_3>1.558737$
+and hence $1/\rho_3<0.64154488533629$. The coordinate files and integer
+checker reproduce the numerical bounds in Appendix C of the revised
+manuscript. [Data and verification instructions](certificate/README.md)
+
 ## Lean 4 formalization
 
 [Source and verification instructions](lean/README.md) accompany the

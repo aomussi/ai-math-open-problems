@@ -26,7 +26,7 @@ The result pages distinguish mathematical arguments from the computational check
 | [Real rank of ternary quartics](results/ternary-quartic-rank/README.md) | Counterexample to Michałek et al.'s description of the algebraic boundary for real rank six | Codex #58 |
 | [2-annihilation games](results/two-annihilation-games/README.md) | A polynomial-time win, loss and draw classification | Codex #68 |
 | [Geodesic convexity in orthant spaces](results/geodesic-convexity-orthant-spaces/README.md) | A nonclosed three-point geodesic convex hull | Codex #77 |
-| [Green's Problem 88](results/green-problem-88/README.md) | A fixed power saving for 2-comparable triples, the constant-factor tournament comparison $G(n)\le H(n)\le 11{,}400G(n)$, and the exact modular maximum. [Lean 4 proofs](results/green-problem-88/lean/README.md) and [extensions](results/green-problem-88/extensions.md) | Codex #84 |
+| [Green's Problem 88](results/green-problem-88/README.md) | A fixed power saving for 2-comparable triples, the constant-factor tournament comparison $G(n)\le H(n)\le 11{,}400G(n)$, and the exact modular maximum. [Lean 4 proofs](results/green-problem-88/lean/README.md) · [Extensions](results/green-problem-88/extensions.md) · [Cuboid certificates](results/green-problem-88/certificate/README.md) | Codex #84 |
 | [Butson Hadamard matrices](results/butson-hadamard-46-6/README.md) | An explicit BH(46,6) construction | Claude #1 |
 
 ## Reproduction
