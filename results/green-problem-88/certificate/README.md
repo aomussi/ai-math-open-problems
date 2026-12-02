@@ -52,11 +52,12 @@ the margin over one and the resulting exponent bounds.
 
 ## Numerical bound on the comparison coefficient
 
-The [Lean proof](../lean/Green88/ConstantComparison364.lean#L138) gives the
-comparison with coefficient $364$. The [rational checker](verify_comparison.py)
-checks the finite series bounds used in the manuscript to obtain the
-sharper coefficient $363.689548$. From the repository root, run with
-Python 3.10 or later and assertions enabled.
+The [current Lean theorem](../lean/Green88/ConstantComparisonFour.lean)
+gives the comparison with coefficient $4$. The [earlier Lean proof](../lean/Green88/ConstantComparison364.lean#L138)
+gives coefficient $364$. For that earlier argument, the
+[rational checker](verify_comparison.py) verifies the finite series bounds
+giving coefficient $363.689548$. From the repository root, run with Python
+3.10 or later and assertions enabled.
 
 ```sh
 python3 results/green-problem-88/certificate/verify_comparison.py
