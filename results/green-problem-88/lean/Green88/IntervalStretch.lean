@@ -13,7 +13,7 @@ open DirectedPath
 namespace IntervalLayout
 
 /-- Join assignments to disjoint earlier and later vertex sets. -/
-private def join {V : Type*} [DecidableEq V] {E : V → V → Prop} {left right : Finset V}
+def join {V : Type*} [DecidableEq V] {E : V → V → Prop} {left right : Finset V}
     {d : ℕ} {Width : ℕ → ℕ → Prop} (P : IntervalLayout E left d Width)
     (Q : IntervalLayout E right d Width)
     (disj : Disjoint left right)

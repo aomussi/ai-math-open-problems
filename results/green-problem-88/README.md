@@ -25,15 +25,15 @@ have directed cycles.
 Let $H(\mathbf n)$ be the largest order of a three-colored tournament
 where deleting color $i$ leaves no simple directed path with more than
 $n_i$ vertices. The Lean proof gives
-$M(\mathbf n)\le H(\mathbf n)\le 364\,M(\mathbf n)$ for every triple
+$M(\mathbf n)\le H(\mathbf n)\le 4\,M(\mathbf n)$ for every triple
 of positive caps. With equal caps this gives
-$G(n)\le H(n)\le 364\,G(n)$. The optimal path exponent is
+$G(n)\le H(n)\le 4\,G(n)$. The optimal path exponent is
 $1/\rho_3$, where $\rho_3=\sup_{n\ge2}\log G(n)/\log n$, and the guaranteed
-path length satisfies $g(m)\ge(m/364)^{1/\rho_3}$ at every order.
-[Lean 4 theorems](lean/Green88/ConstantComparison364.lean#L138) · [Verification instructions](lean/README.md#verification)
+path length satisfies $g(m)\ge(m/4)^{1/\rho_3}$ at every order.
+[General digraph interval theorem](lean/Green88/IntervalPartition.lean) · [Lean 4 comparison theorems](lean/Green88/ConstantComparisonFour.lean) · [Verification instructions](lean/README.md#verification)
 
 The [rational certificate](certificate/README.md#numerical-bound-on-the-comparison-coefficient)
-checks the numerical inequalities used in the manuscript to obtain
+checks the numerical inequalities used in the previous comparison proof to obtain
 $H(\mathbf n)<363.689548\,M(\mathbf n)$ for positive caps.
 
 ## Cuboid construction certificates

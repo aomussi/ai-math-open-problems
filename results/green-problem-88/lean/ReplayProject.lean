@@ -21,6 +21,12 @@ run_cmd do
       external := external.push { module := mod }
 
   let targets := #[
+    `Green88.DirectedPath.retain_unscaled_intervals,
+    `Green88.ColoredTournament.constant_rectangular_cap_four,
+    `Green88.ColoredTournament.rectangular_constant_comparison_four,
+    `Green88.ColoredTournament.finite_size_constant_comparison_four,
+    `Green88.ColoredTournament.rectangular_path_endpoint_four,
+    `Green88.ColoredTournament.path_lower_bound_four,
     `Green88.ColoredTournament.finite_size_comparison,
     `Green88.ColoredTournament.reciprocal_exponents,
     `Green88.ColoredTournament.optimal_power_exponent,

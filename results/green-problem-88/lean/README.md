@@ -43,10 +43,31 @@ longest path lengths among tournaments on $m$ vertices. The theorem
 `guaranteedPath_le_iff_le_tournamentMaximum` proves the inverse relation
 $g(m)\le n \iff m\le H(n)$.
 
-The constant-factor theorem uses $M(\mathbf n)$ for the largest
-2-comparable set in the box with side lengths $\mathbf n$ and
-$H(\mathbf n)$ for the largest tournament order under the three path caps
-$\mathbf n$. The declarations below are in `Green88.ColoredTournament`.
+Write $M(\mathbf n)$ for the largest 2-comparable set in the box with
+side lengths $\mathbf n$, and $H(\mathbf n)$ for the largest tournament
+order under the three path caps $\mathbf n$. The current comparison uses
+a theorem for arbitrary finite digraphs.
+
+| Declaration | Statement |
+| --- | --- |
+| [Green88.DirectedPath.retain_unscaled_intervals](Green88/IntervalPartition.lean) | If every simple path has at most $L$ vertices, at least one quarter of the vertices admit a block interval assignment in the original $L$ positions. |
+| [constant_rectangular_cap_four](Green88/ConstantComparisonFour.lean) | A tournament under caps $\mathbf n$ has at most $4M(\mathbf n)$ vertices. |
+| [rectangular_constant_comparison_four](Green88/ConstantComparisonFour.lean) | $M(\mathbf n)\le H(\mathbf n)\le 4M(\mathbf n)$ for separate caps. |
+| [finite_size_constant_comparison_four](Green88/ConstantComparisonFour.lean) | $G(n)\le H(n)\le 4G(n)$ for every $n$. |
+| [rectangular_path_endpoint_four](Green88/ConstantComparisonFour.lean) | $\lvert T\rvert\le4(L_0L_1L_2)^{\rho_3/3}$ with the actual longest path lengths. |
+| [path_lower_bound_four](Green88/ConstantComparisonFour.lean) | $g(m)\ge(m/4)^{1/\rho_3}$ at every order. |
+
+The five comparison declarations are in `Green88.ColoredTournament`.
+The interval assignment uses half-open intervals $[a,b)$ of integer
+coordinates, so adding one to the coordinates gives the manuscript's
+convention. [DepthFirst.lean](Green88/DepthFirst.lean) cuts off a batch
+using a source component's depth-first search. The retained vertices have
+long enough entry-to-exit paths through the batch. [IntervalPartition.lean](Green88/IntervalPartition.lean)
+concatenates these with entry paths that meet the unprocessed set only at
+their endpoint. [IntervalEmbedding.lean](Green88/IntervalEmbedding.lean)
+then embeds the retained tournament under the original caps.
+
+The earlier comparison with coefficient $364$ is also available.
 
 | Declaration | Statement |
 | --- | --- |
@@ -144,6 +165,12 @@ From the same directory, run
 lake env lean --stdin <<'LEAN'
 import Green88
 
+#print axioms Green88.DirectedPath.retain_unscaled_intervals
+#print axioms Green88.ColoredTournament.constant_rectangular_cap_four
+#print axioms Green88.ColoredTournament.rectangular_constant_comparison_four
+#print axioms Green88.ColoredTournament.finite_size_constant_comparison_four
+#print axioms Green88.ColoredTournament.rectangular_path_endpoint_four
+#print axioms Green88.ColoredTournament.path_lower_bound_four
 #print axioms Green88.ColoredTournament.finite_size_comparison
 #print axioms Green88.ColoredTournament.reciprocal_exponents
 #print axioms Green88.ColoredTournament.optimal_power_exponent
@@ -190,8 +217,8 @@ the built external modules, including Lean and Mathlib. The script checks that a
 target declarations are recovered in the replayed environment.
 
 ```text
-Replaying 1796 safe, nonpartial declarations in 68 Green88 modules.
-PASS: recovered all 19 target declarations in the replayed environment.
+Replaying 1830 safe, nonpartial declarations in 70 Green88 modules.
+PASS: recovered all 25 target declarations in the replayed environment.
 ```
 
 ### Optional Mathlib cache

@@ -19,19 +19,19 @@ structure PathIn (E : V → V → Prop) (s : Finset V) (u v : V) (l : List V) : 
 
 namespace PathIn
 
-private theorem single {s : Finset V} {v : V} (hv : v ∈ s) : PathIn E s v v [v] :=
+theorem single {s : Finset V} {v : V} (hv : v ∈ s) : PathIn E s v v [v] :=
   ⟨by simp [DirectedPath], rfl, rfl, by simpa⟩
 
-private theorem mono {s t : Finset V} {u v : V} {l : List V} (h : PathIn E s u v l)
+theorem mono {s t : Finset V} {u v : V} {l : List V} (h : PathIn E s u v l)
     (hst : s ⊆ t) : PathIn E t u v l :=
   ⟨h.path, h.first, h.last, fun w hw => hst (h.inside w hw)⟩
 
-private theorem first_mem {s : Finset V} {u v : V} {l : List V}
+theorem first_mem {s : Finset V} {u v : V} {l : List V}
     (h : PathIn E s u v l) : u ∈ l := by
   obtain ⟨tl, rfl⟩ := List.head?_eq_some_iff.mp h.first
   exact List.mem_cons_self ..
 
-private theorem append {s : Finset V} {u v w : V} {l l' : List V}
+theorem append {s : Finset V} {u v w : V} {l l' : List V}
     (h : PathIn E s u v l) (h' : PathIn E s v w l') (hd : l.Disjoint l'.tail) :
     PathIn E s u w (l ++ l'.tail) := by
   have hn : l ≠ [] := fun e => by have hh := h.first; simp [e] at hh

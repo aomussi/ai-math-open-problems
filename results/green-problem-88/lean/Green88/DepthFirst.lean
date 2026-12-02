@@ -1,6 +1,6 @@
 module
 
-public import Green88.DirectedPaths
+public import Green88.PathBudget
 public import Mathlib.Data.Finset.Card
 public import Lean.Elab.Tactic.Omega
 public import Aesop
@@ -307,6 +307,195 @@ theorem rooted_cut {E : V → V → Prop} {s y : Finset V} {r : V} (hr : r ∈ s
       exact Or.inr ⟨reverse_path state.path, by simpa using hfirst,
         fun w hw => (state.cover w).mpr (Or.inr (Or.inl (List.mem_reverse.mp hw))),
         ⟨v, hv, by simpa using hlast⟩, by simpa using count, by omega⟩
+
+/-- If the remaining vertices are visited in decreasing order of their remaining
+rank, keep the witnesses for the ranks at least `h`. -/
+private def DeepVertices (E : V → V → Prop) (r : V) (scope unseen : Finset V) : Prop :=
+  ∀ h : ℕ, 0 < h → h ≤ unseen.card →
+    ∃ b : Finset V, b ⊆ unseen ∧ b.card = unseen.card + 1 - h ∧
+      ∀ y ∈ b, ∃ l, PathIn E scope r y l ∧ h ≤ l.length
+
+omit [DecidableEq V] in
+private theorem DeepVertices.mono {E : V → V → Prop} {r : V}
+    {scope scope' unseen : Finset V} (h : DeepVertices E r scope unseen)
+    (hs : scope ⊆ scope') : DeepVertices E r scope' unseen := by
+  intro k hk hk'
+  obtain ⟨b, hb, hc, hp⟩ := h k hk hk'
+  refine ⟨b, hb, hc, fun v hv => ?_⟩
+  obtain ⟨l, hl, hlen⟩ := hp v hv
+  exact ⟨l, hl.mono hs, hlen⟩
+
+private theorem DeepVertices.add_discovery {E : V → V → Prop} {r v : V}
+    {scope unseen : Finset V} {l : List V} (hv : v ∈ unseen)
+    (hp : PathIn E scope r v l) (hsize : unseen.card ≤ l.length)
+    (rest : DeepVertices E r scope (unseen.erase v)) : DeepVertices E r scope unseen := by
+  have hCard := Finset.card_erase_of_mem hv
+  intro h hh hcap
+  by_cases hr : h ≤ (unseen.erase v).card
+  · obtain ⟨b, hb, hc, hpaths⟩ := rest h hh hr
+    have hn : v ∉ b := fun hm => (Finset.mem_erase.mp (hb hm)).1 rfl
+    refine ⟨insert v b, ?_, ?_, ?_⟩
+    · intro w hw
+      rcases Finset.mem_insert.mp hw with rfl | hw
+      · exact hv
+      · exact (Finset.mem_erase.mp (hb hw)).2
+    · rw [Finset.card_insert_of_notMem hn]
+      omega
+    · intro w hw
+      rcases Finset.mem_insert.mp hw with rfl | hw
+      · exact ⟨l, hp, hcap.trans hsize⟩
+      · exact hpaths w hw
+  · refine ⟨{v}, by simpa using hv, ?_, ?_⟩
+    · rw [Finset.card_singleton]
+      omega
+    · intro w hw
+      obtain rfl := Finset.mem_singleton.mp hw
+      exact ⟨l, hp, hcap.trans hsize⟩
+
+/-- From a prescribed root that reaches the entire search region, cut off an
+unseen suffix and the active stack. Keep at least a quarter of the cut, with
+rooted simple paths through the cut of length at least the number kept. -/
+theorem rooted_dense_suffix {E : V → V → Prop} {s : Finset V} {r : V}
+    (hr : r ∈ s)
+    (reachable : ∀ v ∈ s, Relation.ReflTransGen (fun a b => a ∈ s ∧ b ∈ s ∧ E a b) r v) :
+    ∃ batch b : Finset V, b ⊆ batch ∧ batch ⊆ s ∧ b.Nonempty ∧
+      batch.card ≤ 4 * b.card ∧
+      (∀ v ∈ s, v ∉ batch → ∀ y ∈ b, ¬ E v y) ∧
+      ∀ y ∈ b, ∃ l, PathIn E batch r y l ∧ b.card ≤ l.length := by
+  classical
+  let Cut : Prop := ∃ batch b : Finset V, b ⊆ batch ∧ batch ⊆ s ∧ b.Nonempty ∧
+      batch.card ≤ 4 * b.card ∧
+      (∀ v ∈ s, v ∉ batch → ∀ y ∈ b, ¬ E v y) ∧
+      ∀ y ∈ b, ∃ l, PathIn E batch r y l ∧ b.card ≤ l.length
+  -- When the later search has no cut, its pushes supply witnesses back to
+  -- the current frontier. A small stack then allows us to cut here.
+  let Passed (p : List V) (u : Finset V) : Prop :=
+    (0 < u.card → u.card < p.length) ∧ DeepVertices E r (p.toFinset ∪ u) u
+  have decideHere {f u : Finset V} {p : List V} (state : Frontier E s f p u)
+      (deep : DeepVertices E r (p.toFinset ∪ u) u) : Cut ∨ Passed p u := by
+    by_cases h : 0 < u.card ∧ p.length ≤ u.card
+    · left
+      let k := u.card / 2 + 1
+      have hk : 0 < k := by omega
+      have hku : k ≤ u.card := by have := h.1; omega
+      obtain ⟨b, hb, hc, hp⟩ := deep k hk hku
+      let batch := p.toFinset ∪ u
+      have hdis : Disjoint p.toFinset u :=
+        Finset.disjoint_left.mpr fun w hw => state.stack_unseen w (List.mem_toFinset.mp hw)
+      have hbatch : batch.card = p.length + u.card := by
+        simp [batch, Finset.card_union_of_disjoint hdis, List.toFinset_card_of_nodup state.path.1]
+      refine ⟨batch, b, hb.trans Finset.subset_union_right, ?_, Finset.card_pos.mp (by omega), ?_, ?_, ?_⟩
+      · intro w hw
+        rcases Finset.mem_union.mp hw with hw | hw
+        · exact (state.cover w).mpr (Or.inr (Or.inl (List.mem_toFinset.mp hw)))
+        · exact (state.cover w).mpr (Or.inr (Or.inr hw))
+      · have := h.2
+        dsimp [k] at hc
+        omega
+      · intro v hv hn y hy
+        have hf : v ∈ f := by
+          rcases (state.cover v).mp hv with hf | hpv | huv
+          · exact hf
+          · exact (hn (Finset.mem_union_left _ (List.mem_toFinset.mpr hpv))).elim
+          · exact (hn (Finset.mem_union_right _ huv)).elim
+        exact state.closed v hf y (hb hy)
+      · intro y hy
+        obtain ⟨l, hl, hlen⟩ := hp y hy
+        exact ⟨l, hl, le_trans (by dsimp [k] at hc ⊢; omega) hlen⟩
+    · exact Or.inr ⟨fun hu => lt_of_not_ge (fun hp => h ⟨hu, hp⟩), deep⟩
+  have afterPush {f u : Finset V} {p : List V} {v : V}
+      (state : Frontier E s f p u) (hv : v ∈ u)
+      (next : ∀ a ∈ p.head?, E a v) (root : (v :: p).getLast? = some r)
+      (rest : Passed (v :: p) (u.erase v)) : Cut ∨ Passed p u := by
+    have hCard := Finset.card_erase_of_mem hv
+    have hpos := Finset.card_pos.mpr ⟨v, hv⟩
+    have hlen : u.card ≤ (v :: p).reverse.length := by
+      rw [List.length_reverse, List.length_cons]
+      by_cases hu : 0 < (u.erase v).card
+      · have hb := rest.1 hu
+        simp only [List.length_cons] at hb
+        omega
+      · omega
+    have together : (v :: p).toFinset ∪ u.erase v ⊆ p.toFinset ∪ u := by
+      intro w hw
+      rcases Finset.mem_union.mp hw with hw | hw
+      · rcases List.mem_cons.mp (List.mem_toFinset.mp hw) with rfl | hw
+        · exact Finset.mem_union_right _ hv
+        · exact Finset.mem_union_left _ (List.mem_toFinset.mpr hw)
+      · exact Finset.mem_union_right _ (Finset.mem_erase.mp hw).2
+    have hpath : PathIn E (p.toFinset ∪ u) r v (v :: p).reverse := by
+      refine ⟨reverse_path (state.push hv next).path, ?_, by simp, ?_⟩
+      · rw [List.head?_reverse]
+        exact root
+      intro w hw
+      exact together (Finset.mem_union_left _ (List.mem_toFinset.mpr (List.mem_reverse.mp hw)))
+    exact decideHere state ((rest.2.mono together).add_discovery hv hpath hlen)
+  have exhausted {f u : Finset V} (state : Frontier E s f [] u) (hroot : r ∈ f) : u = ∅ := by
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro v hv
+    have hf {w : V} (hw : Relation.ReflTransGen (fun a b => a ∈ s ∧ b ∈ s ∧ E a b) r w) :
+        w ∈ f := by
+      induction hw with
+      | refl => exact hroot
+      | @tail a b _ hab ha =>
+        rcases (state.cover b).mp hab.2.1 with hb | hb | hb
+        · exact hb
+        · simp at hb
+        · exact (state.closed a ha b hb hab.2.2).elim
+    exact state.done_unseen v (hf (reachable v ((state.cover v).mpr (Or.inr (Or.inr hv))))) hv
+  have advance : ∀ fuel (f : Finset V) (p : List V) (u : Finset V),
+      2 * u.card + p.length = fuel → Frontier E s f p u →
+      (p.getLast? = some r ∨ p = [] ∧ r ∈ f) → Cut ∨ Passed p u := by
+    intro fuel
+    induction fuel using Nat.strong_induction_on with
+    | h fuel ih =>
+      intro f p u hf state rooted
+      cases p with
+      | nil =>
+        obtain rfl := exhausted state (rooted.resolve_left (by simp)).2
+        refine Or.inr ⟨by simp, ?_⟩
+        intro h hh hz
+        simp at hz
+        omega
+      | cons v p =>
+        have hroot : (v :: p).getLast? = some r :=
+          rooted.resolve_right (fun h => List.cons_ne_nil _ _ h.1)
+        by_cases hNext : ∃ w ∈ u, E v w
+        · obtain ⟨w, hw, he⟩ := hNext
+          have hnext : ∀ a ∈ (v :: p).head?, E a w := by simpa using he
+          have hlast : (w :: v :: p).getLast? = some r := by simpa using hroot
+          have hless : 2 * (u.erase w).card + (w :: v :: p).length < fuel := by
+            have hpos := Finset.card_pos.mpr ⟨w, hw⟩
+            rw [Finset.card_erase_of_mem hw]
+            simp only [List.length_cons] at hf ⊢
+            omega
+          rcases ih _ hless f (w :: v :: p) (u.erase w) rfl
+              (state.push hw hnext) (Or.inl hlast) with cut | rest
+          · exact Or.inl cut
+          · exact afterPush state hw hnext hlast rest
+        · have hclosed : ∀ w ∈ u, ¬ E v w := fun w hw he => hNext ⟨w, hw, he⟩
+          have hroot' : p.getLast? = some r ∨ p = [] ∧ r ∈ insert v f := by
+            cases p with
+            | nil =>
+              have eq : v = r := by simpa using hroot
+              exact Or.inr ⟨rfl, by simp [eq]⟩
+            | cons w p => exact Or.inl (by simpa using hroot)
+          have hless : 2 * u.card + p.length < fuel := by simp only [List.length_cons] at hf; omega
+          rcases ih _ hless (insert v f) p u rfl (state.pop hclosed) hroot' with cut | rest
+          · exact Or.inl cut
+          · apply decideHere state (rest.2.mono ?_)
+            intro w hw
+            rcases Finset.mem_union.mp hw with hw | hw
+            · exact Finset.mem_union_left _ (List.mem_toFinset.mpr
+                (List.mem_cons_of_mem _ (List.mem_toFinset.mp hw)))
+            · exact Finset.mem_union_right _ hw
+  have initial : Frontier E s ∅ [] s :=
+    ⟨by simp [DirectedPath], by simp, by simp, by simp, by simp, by simp, by simp⟩
+  rcases advance _ ∅ [r] (s.erase r) rfl (initial.push hr (by simp)) (Or.inl rfl) with cut | rest
+  · exact cut
+  · rcases afterPush initial hr (by simp) rfl rest with cut | impossible
+    · exact cut
+    · exact (Nat.not_lt_zero _ (impossible.1 (Finset.card_pos.mpr ⟨r, hr⟩))).elim
 
 end DirectedPath
 end Green88
