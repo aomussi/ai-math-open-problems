@@ -34,25 +34,24 @@ theorem rectangular_exponent :
     ∃ θ : ℝ, 1 / 2 ≤ θ ∧ θ < 2 / 3 ∧ ∀ r (S : Finset (Fin 3 → ℕ)),
       PairwiseComparable S → InRectangle r S → (S.card : ℝ) ≤ (volume r : ℝ) ^ θ := by
   classical
-  let μ : ℝ := eta / (96 * (groupSize : ℝ))
-  have hL : (0 : ℝ) < groupSize := by exact_mod_cast groupSize_pos
-  have hμ : 0 < μ := div_pos eta_pos (by positivity)
+  let μ : ℝ := 1 / (6 * (16 : ℝ) ^ (16 : ℕ))
+  have hμ : 0 < μ := by dsimp [μ]; positivity
   obtain ⟨K, hK⟩ := qualitative μ hμ
-  let k := max K groupSize
+  let k := max K 4
   have hKk : K ≤ k := le_max_left _ _
-  have hLk : groupSize ≤ k := le_max_right _ _
-  have hk : 2 ≤ k := (by decide : 2 ≤ groupSize).trans hLk
+  have h4k : 4 ≤ k := le_max_right _ _
+  have hk : 2 ≤ k := (by decide : 2 ≤ 4).trans h4k
   let C : ℕ := ⌊μ * (k : ℝ) ^ 2⌋₊
   have hC (S : Finset (Fin 3 → Fin k)) (hS : PairwiseComparable S) : S.card ≤ C :=
     Nat.le_floor (hK k hKk S hS)
-  have hCsmall : 3 * (groupSize : ℝ) * C ≤ eta * ((k : ℝ) ^ 2 / 32) := by
-    have hLf : (groupSize : ℝ) ≠ 0 := hL.ne'
+  have hCsmall : 12 * (C : ℝ) ≤ (2 * (k : ℝ) ^ 2) / (16 : ℝ) ^ (16 : ℕ) := by
     calc
-      _ ≤ 3 * (groupSize : ℝ) * (μ * (k : ℝ) ^ 2) :=
-        mul_le_mul_of_nonneg_left (Nat.floor_le (by positivity)) (by positivity)
-      _ = _ := by dsimp [μ]; field_simp; ring
-  obtain ⟨θ, hθ, hθ', hpow⟩ := exists_exponent hLk
-  exact ⟨θ, hθ, hθ', remove_rectangular_prefactor (rectangular hk hθ hθ' hpow hC hCsmall)⟩
+      _ ≤ 12 * (μ * (k : ℝ) ^ 2) :=
+        mul_le_mul_of_nonneg_left (Nat.floor_le (by positivity)) (by norm_num)
+      _ = _ := by dsimp [μ]; ring
+  obtain ⟨θ, hθ, hθ', hpow⟩ := exists_exponent_at_scale h4k
+  exact ⟨θ, hθ, hθ',
+    remove_rectangular_prefactor (rectangular_moments hk hθ hθ' hpow hC hCsmall)⟩
 
 theorem cube_power_of_rectangle {θ : ℝ}
     (hbound : ∀ r (S : Finset (Fin 3 → ℕ)), PairwiseComparable S → InRectangle r S →

@@ -4,6 +4,8 @@ public import Green88.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.Linarith
 
 @[expose] public section
 
@@ -32,42 +34,27 @@ theorem comparable_of_no_equal {α : Type*} [LinearOrder α] {x y : Fin 3 → α
       (fun c => Or.inr ⟨0, 2, by decide, a, c⟩)
   · exact Or.inr ⟨0, 1, by decide, a, b⟩
 
-/-- Thin a set with short axis-parallel lines by selecting points greedily. -/
-theorem select_comparable {α : Type*} [LinearOrder α] [DecidableEq α] (L : ℕ)
+/-- Greedy selection covers all boxes by lines through a 2-comparable set. -/
+private theorem select_comparable_cover {α : Type*} [LinearOrder α] [DecidableEq α]
     (E : Finset (Fin 3 → α))
-    (hline : ∀ x ∈ E, ∀ i, (line E x i).card ≤ L)
     (hone : ∀ x ∈ E, ∀ y ∈ E, ∀ i : Fin 3, x i = y i →
       (∀ j : Fin 3, j ≠ i → x j ≠ y j) → Comparable x y) :
-    ∃ T ⊆ E, PairwiseComparable T ∧ E.card ≤ 3 * L * T.card := by
+    ∃ T ⊆ E, PairwiseComparable T ∧ ∀ y ∈ E, ∃ x ∈ T, ∃ i, y ∈ line E x i := by
   classical
   induction E using Finset.strongInductionOn with
   | _ E ih =>
       obtain rfl | ⟨x, hx⟩ := E.eq_empty_or_nonempty
       · exact ⟨∅, Finset.Subset.rfl, by simp [PairwiseComparable], by simp⟩
       let B := (Finset.univ : Finset (Fin 3)).biUnion (line E x)
-      have hB : B ⊆ E := by
-        intro y hy
-        obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.mp hy
-        exact (mem_line.mp hi).1
       have hxB : x ∈ B :=
         Finset.mem_biUnion.mpr ⟨0, Finset.mem_univ _, mem_line.mpr ⟨hx, fun _ _ => rfl⟩⟩
-      have hBc : B.card ≤ 3 * L := by
-        calc
-          B.card ≤ ∑ i : Fin 3, (line E x i).card := Finset.card_biUnion_le
-          _ ≤ ∑ _i : Fin 3, L := Finset.sum_le_sum fun i _ => hline x hx i
-          _ = 3 * L := by simp
       let D := E \ B
       have hD : D ⊆ E := Finset.sdiff_subset
       have hxD : x ∉ D := fun h => (Finset.mem_sdiff.mp h).2 hxB
       have hD' : D ⊂ E := Finset.ssubset_iff_subset_ne.mpr
         ⟨hD, fun e => hxD (e.symm ▸ hx)⟩
-      have hlineD (y : Fin 3 → α) (hy : y ∈ D) (i : Fin 3) :
-          (line D y i).card ≤ L :=
-        (Finset.card_le_card fun _ hz => mem_line.mpr
-          ⟨hD (mem_line.mp hz).1, (mem_line.mp hz).2⟩).trans (hline y (hD hy) i)
-      obtain ⟨T, hT, hcomp, ht⟩ := ih D hD' hlineD
+      obtain ⟨T, hT, hcomp, hcover⟩ := ih D hD'
         (fun y hy z hz i he hne => hone y (hD hy) z (hD hz) i he hne)
-      have hTx : x ∉ T := fun h => hxD (hT h)
       refine ⟨insert x T, Finset.insert_subset hx (hT.trans hD), ?_, ?_⟩
       · have hxy (y : Fin 3 → α) (hy : y ∈ T) : Comparable x y := by
           have hyD := Finset.mem_sdiff.mp (hT hy)
@@ -99,9 +86,65 @@ theorem select_comparable {α : Type*} [LinearOrder α] [DecidableEq α] (L : �
           · subst b
             exact comparable_symm (hxy _ ha)
           · exact hcomp ha hb hne
-      · rw [Finset.card_insert_of_notMem hTx, Nat.mul_succ]
-        rw [← Finset.card_sdiff_add_card_eq_card hB]
-        exact Nat.add_le_add ht hBc
+      · intro y hy
+        by_cases hyB : y ∈ B
+        · obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.mp hyB
+          exact ⟨x, Finset.mem_insert_self x T, i, hi⟩
+        · obtain ⟨z, hz, i, hi⟩ := hcover y (Finset.mem_sdiff.mpr ⟨hy, hyB⟩)
+          exact ⟨z, Finset.mem_insert_of_mem hz, i, mem_line.mpr ⟨hy, (mem_line.mp hi).2⟩⟩
+
+private theorem sum_biUnion_le {α β : Type*} [DecidableEq β] (E : Finset α)
+    (F : α → Finset β) (m : β → ℝ) (hm : ∀ b, 0 ≤ m b) :
+    (∑ b ∈ E.biUnion F, m b) ≤ ∑ a ∈ E, ∑ b ∈ F a, m b := by
+  classical
+  induction E using Finset.induction_on with
+  | empty => simp
+  | @insert a E ha ih =>
+    rw [Finset.biUnion_insert, Finset.sum_insert ha]
+    have h := Finset.sum_union_inter (s₁ := F a) (s₂ := E.biUnion F) (f := m)
+    linarith only [h, ih, Finset.sum_nonneg (s := F a ∩ E.biUnion F) (fun b _ => hm b)]
+
+/-- Charge nonnegative weights to the three lines through each selected box. -/
+theorem select_comparable_weighted {α : Type*} [LinearOrder α] [DecidableEq α]
+    (E : Finset (Fin 3 → α)) (m : (Fin 3 → α) → ℝ) (hm : ∀ x, 0 ≤ m x) (L : ℝ)
+    (hline : ∀ x ∈ E, ∀ i, (∑ y ∈ line E x i, m y) ≤ L)
+    (hone : ∀ x ∈ E, ∀ y ∈ E, ∀ i : Fin 3, x i = y i →
+      (∀ j : Fin 3, j ≠ i → x j ≠ y j) → Comparable x y) :
+    ∃ T ⊆ E, PairwiseComparable T ∧ (∑ e ∈ E, m e) ≤ 3 * L * T.card := by
+  classical
+  obtain ⟨T, hT, hc, hcover⟩ := select_comparable_cover E hone
+  let linesThrough (x : Fin 3 → α) := (Finset.univ : Finset (Fin 3)).biUnion (line E x)
+  have hsub : E ⊆ T.biUnion linesThrough := by
+    intro y hy
+    obtain ⟨x, hx, i, hi⟩ := hcover y hy
+    exact Finset.mem_biUnion.mpr ⟨x, hx, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, hi⟩⟩
+  refine ⟨T, hT, hc, ?_⟩
+  calc
+    _ ≤ ∑ e ∈ T.biUnion linesThrough, m e :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun e _ _ => hm e)
+    _ ≤ ∑ x ∈ T, ∑ e ∈ linesThrough x, m e := sum_biUnion_le T linesThrough m hm
+    _ ≤ ∑ _x ∈ T, 3 * L := by
+      apply Finset.sum_le_sum
+      intro x hx
+      calc
+        _ ≤ ∑ i : Fin 3, ∑ e ∈ line E x i, m e := sum_biUnion_le _ _ _ hm
+        _ ≤ ∑ _i : Fin 3, L := Finset.sum_le_sum fun i _ => hline x (hT hx) i
+        _ = 3 * L := by simp [nsmul_eq_mul]
+    _ = _ := by simp [nsmul_eq_mul, mul_comm]
+
+/-- Thin a set with short axis-parallel lines by selecting points greedily. -/
+theorem select_comparable {α : Type*} [LinearOrder α] [DecidableEq α] (L : ℕ)
+    (E : Finset (Fin 3 → α))
+    (hline : ∀ x ∈ E, ∀ i, (line E x i).card ≤ L)
+    (hone : ∀ x ∈ E, ∀ y ∈ E, ∀ i : Fin 3, x i = y i →
+      (∀ j : Fin 3, j ≠ i → x j ≠ y j) → Comparable x y) :
+    ∃ T ⊆ E, PairwiseComparable T ∧ E.card ≤ 3 * L * T.card := by
+  obtain ⟨T, hT, hc, hbound⟩ := select_comparable_weighted E (fun _ => 1) (by simp) L
+    (fun x hx i => by simpa using (show ((line E x i).card : ℝ) ≤ L by exact_mod_cast hline x hx i))
+    hone
+  refine ⟨T, hT, hc, ?_⟩
+  have h : (E.card : ℝ) ≤ 3 * (L : ℝ) * T.card := by simpa using hbound
+  exact_mod_cast h
 
 /-- Boxes hit in all three one-dimensional projections by a shared choice of coordinates. -/
 def IsMarked {α β : Type*} (S : Finset (Fin 3 → α))

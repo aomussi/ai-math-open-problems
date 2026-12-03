@@ -21,6 +21,12 @@ run_cmd do
       external := external.push { module := mod }
 
   let targets := #[
+    `Green88.line_fourth_moment,
+    `Green88.sampling_weighted_bound,
+    `Green88.sum_of_two_moments,
+    `Green88.rectangular_moments,
+    `Green88.rectangular_exponent,
+    `Green88.green_88,
     `Green88.DirectedPath.retain_unscaled_intervals,
     `Green88.ColoredTournament.constant_rectangular_cap_four,
     `Green88.ColoredTournament.rectangular_constant_comparison_four,

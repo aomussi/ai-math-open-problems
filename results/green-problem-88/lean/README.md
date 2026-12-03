@@ -162,9 +162,12 @@ dependency modules for this step.
 From the same directory, run
 
 ```sh
-lake env lean --stdin <<'LEAN'
+lake env lean --trust=0 --stdin <<'LEAN'
 import Green88
 
+#print axioms Green88.green_88
+#print axioms Green88.rectangular_moments
+#print axioms Green88.rectangular_exponent
 #print axioms Green88.DirectedPath.retain_unscaled_intervals
 #print axioms Green88.ColoredTournament.constant_rectangular_cap_four
 #print axioms Green88.ColoredTournament.rectangular_constant_comparison_four
@@ -197,7 +200,7 @@ The command loads the built modules and reports each declaration's
 transitive axiom dependencies. The declarations report
 `[propext, Classical.choice, Quot.sound]`.
 
-The earlier grid, modular, higher-dimensional, and color-avoidance
+The grid, modular, higher-dimensional, and color-avoidance
 modules contain their own `#print axioms` commands. The build reports
 the same three axioms for those theorems. The grid proof uses Mathlib's
 triangle removal lemma to derive the qualitative upper bound.
@@ -217,8 +220,8 @@ the built external modules, including Lean and Mathlib. The script checks that a
 target declarations are recovered in the replayed environment.
 
 ```text
-Replaying 1830 safe, nonpartial declarations in 70 Green88 modules.
-PASS: recovered all 25 target declarations in the replayed environment.
+Replaying 1831 safe, nonpartial declarations in 71 Green88 modules.
+PASS: recovered all 31 target declarations in the replayed environment.
 ```
 
 ### Optional Mathlib cache
@@ -263,6 +266,7 @@ combines these estimates and proves the consequences at the optimal exponent.
 | [Selection.lean](Green88/Selection.lean) | Transfer of comparability across one shared coarse coordinate and greedy selection |
 | [Sampling.lean](Green88/Sampling.lean) | Exact finite counting of independent coordinate choices and marked boxes |
 | [Budget.lean](Green88/Budget.lean) | Removal of groups on long lines and the arithmetic–geometric mean inequality for projection ratios |
+| [Moments.lean](Green88/Moments.lean) | Fourth-moment bound on a coarse line and Hölder interpolation |
 | [Power.lean](Green88/Power.lean), [Induction.lean](Green88/Induction.lean) | The numerical inequalities and strong induction on rectangular volume |
 | [Tensor.lean](Green88/Tensor.lean) | Lexicographic products and removal of the factor 2 |
 | [Theorem.lean](Green88/Theorem.lean) | The cubical and rectangular grid bounds |
@@ -282,14 +286,19 @@ combines these estimates and proves the consequences at the optimal exponent.
 | [RectangularEndpoint.lean](Green88/RectangularEndpoint.lean) | The rectangular inequality and its log-free path consequence |
 | [Modular.lean](Green88/Modular.lean) | The forbidden difference condition, injective projection, and attaining plane for the modular theorem |
 
-The proof follows the manuscript's rectangular induction and tensor
-argument. Each axis uses blocks of width $\lfloor r/k\rfloor+1$,
-truncated at the boundary of the rectangle. The sampling space includes
-the padded offsets in the last block. An offset marks a box only when it
-occurs in the corresponding projection. Finite cardinality identities
-therefore give the marking probabilities directly. The
-arithmetic–geometric mean inequality bounds the sum of the cube roots
-of the projection products.
+The grid theorem uses the two-moment argument in Section 2 of the
+revised manuscript. [Induction.lean](Green88/Induction.lean) bounds the
+moments of order $2/3$ and $6$ of the normalized box masses.
+[Moments.lean](Green88/Moments.lean) gives the fourth-moment bound on
+each line by telescoping and applies Hölder's inequality.
+[Sampling.lean](Green88/Sampling.lean) uses finite double counting to
+compute the expected total weight on the marked boxes.
+
+Each axis uses blocks of width $\lfloor r/k\rfloor+1$, truncated at the
+boundary. The sampling space includes padded offsets, which mark a box
+only when they occur in its projections. The triangle removal lemma and
+the lexicographic product argument complete the
+[proof of the grid theorem](Green88/Theorem.lean).
 
 ## References
 

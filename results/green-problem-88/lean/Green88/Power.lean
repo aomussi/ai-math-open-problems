@@ -55,11 +55,9 @@ theorem line_constant {θ : ℝ} (hθ : θ ≤ 2 / 3) :
   norm_num at *
   linarith
 
-theorem exists_exponent {k : ℕ} (hk : groupSize ≤ k) :
+theorem exists_exponent_at_scale {k : ℕ} (hk : 4 ≤ k) :
     ∃ θ : ℝ, 1 / 2 ≤ θ ∧ θ < 2 / 3 ∧ (k : ℝ) ^ (2 - 3 * θ) = 2 := by
-  have hk2 : (2 : ℝ) ^ (2 : ℕ) ≤ k := by
-    have h : 4 ≤ k := (by decide : 4 ≤ groupSize).trans hk
-    exact_mod_cast h
+  have hk2 : (2 : ℝ) ^ (2 : ℕ) ≤ k := by exact_mod_cast hk
   have hk1 : (1 : ℝ) < k := (by norm_num : (1 : ℝ) < 2 ^ (2 : ℕ)).trans_le hk2
   have hl := Real.log_pos hk1
   let d := Real.log 2 / Real.log k
@@ -77,6 +75,10 @@ theorem exists_exponent {k : ℕ} (hk : groupSize ≤ k) :
     dsimp [d]
     field_simp
   rw [h, Real.exp_log (by norm_num)]
+
+theorem exists_exponent {k : ℕ} (hk : groupSize ≤ k) :
+    ∃ θ : ℝ, 1 / 2 ≤ θ ∧ θ < 2 / 3 ∧ (k : ℝ) ^ (2 - 3 * θ) = 2 :=
+  exists_exponent_at_scale ((by decide : 4 ≤ groupSize).trans hk)
 
 /-- A sorted box with a short side satisfies the bound using two-coordinate injectivity. -/
 theorem small_sorted {a b c k : ℝ} (ha : 0 < a) (hab : a ≤ b) (hbc : b ≤ c)

@@ -67,16 +67,17 @@ theorem sum_filter_card_comm {α β : Type*} (s : Finset α) (t : Finset β)
     (P : α → β → Prop) [DecidableRel P] :
     (∑ x ∈ s, ((t.filter (P x)).card : ℝ)) =
     (∑ y ∈ t, ((s.filter (fun x => P x y)).card : ℝ)) := by
-  simp only [Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one, Finset.sum_filter]
+  simp only [Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_filter]
   exact Finset.sum_comm
 
-/-- Count the average number of marked boxes using independent coordinate offsets. -/
-theorem sampling_bound {k : ℕ} {w : Fin 3 → ℕ} (hw : ∀ i, 0 < w i)
+/-- The expected total weight of the marked boxes is obtained by double counting
+over the finite space of independent offsets. -/
+theorem sampling_weighted_bound {k : ℕ} {w : Fin 3 → ℕ} (hw : ∀ i, 0 < w i)
     (R : Finset (Fin 3 → Fin k)) (A : (Fin 3 → Fin k) → ∀ i, Finset (Fin (w i)))
-    (η : ℝ) (C : ℕ)
-    (hheavy : ∀ e ∈ R, η ≤ (∏ i, ((A e i).card : ℝ)) / (∏ i, (w i : ℝ)))
-    (hmark : ∀ f : Samples k w, (R.filter (fun e => ∀ i, f i (e i) ∈ A e i)).card ≤ C) :
-    η * R.card ≤ (C : ℝ) := by
+    (weight : (Fin 3 → Fin k) → ℝ) (C : ℝ)
+    (hmark : ∀ f : Samples k w,
+      (∑ e ∈ R.filter (fun e => ∀ i, f i (e i) ∈ A e i), weight e) ≤ C) :
+    (∑ e ∈ R, ((∏ i, ((A e i).card : ℝ)) / (∏ i, (w i : ℝ))) * weight e) ≤ C := by
   classical
   let T : Finset (Samples k w) := Finset.univ
   have hw' : 0 < ∏ i, (w i : ℝ) := Finset.prod_pos (fun i _ => by exact_mod_cast hw i)
@@ -94,15 +95,36 @@ theorem sampling_bound {k : ℕ} {w : Fin 3 → ℕ} (hw : ∀ i, 0 < w i)
     simpa only [div_mul_eq_mul_div] using h''
   apply (mul_le_mul_iff_left₀ hT).mp
   calc
-    η * (R.card : ℝ) * T.card = ∑ _e ∈ R, η * (T.card : ℝ) := by simp; ring
-    _ ≤ ∑ e ∈ R, ((T.filter (fun f => ∀ i, f i (e i) ∈ A e i)).card : ℝ) := by
-      apply Finset.sum_le_sum
-      intro e he
+    _ = ∑ e ∈ R, ((T.filter (fun f => ∀ i, f i (e i) ∈ A e i)).card : ℝ) * weight e := by
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro e _
       rw [hp]
-      exact mul_le_mul_of_nonneg_right (hheavy e he) hT.le
-    _ = ∑ f ∈ T, ((R.filter (fun e => ∀ i, f i (e i) ∈ A e i)).card : ℝ) :=
-      sum_filter_card_comm R T _
-    _ ≤ ∑ _f ∈ T, (C : ℝ) := Finset.sum_le_sum fun f _ => by exact_mod_cast hmark f
-    _ = (C : ℝ) * T.card := by simp [mul_comm]
+      ring
+    _ = ∑ e ∈ R, ∑ f ∈ T, if (∀ i, f i (e i) ∈ A e i) then weight e else 0 := by
+      apply Finset.sum_congr rfl
+      intro e _
+      rw [← Finset.sum_filter]
+      simp [nsmul_eq_mul]
+    _ = ∑ f ∈ T, ∑ e ∈ R.filter (fun e => ∀ i, f i (e i) ∈ A e i), weight e := by
+      rw [Finset.sum_comm]
+      simp only [Finset.sum_filter]
+    _ ≤ ∑ _f ∈ T, C := Finset.sum_le_sum fun f _ => hmark f
+    _ = C * T.card := by simp [nsmul_eq_mul, mul_comm]
+
+/-- Count the average number of marked boxes using independent coordinate offsets. -/
+theorem sampling_bound {k : ℕ} {w : Fin 3 → ℕ} (hw : ∀ i, 0 < w i)
+    (R : Finset (Fin 3 → Fin k)) (A : (Fin 3 → Fin k) → ∀ i, Finset (Fin (w i)))
+    (η : ℝ) (C : ℕ)
+    (hheavy : ∀ e ∈ R, η ≤ (∏ i, ((A e i).card : ℝ)) / (∏ i, (w i : ℝ)))
+    (hmark : ∀ f : Samples k w, (R.filter (fun e => ∀ i, f i (e i) ∈ A e i)).card ≤ C) :
+    η * R.card ≤ (C : ℝ) := by
+  classical
+  have h := sampling_weighted_bound hw R A (fun _ => 1) C (fun f => by
+    simpa using (show ((R.filter (fun e => ∀ i, f i (e i) ∈ A e i)).card : ℝ) ≤ C by
+      exact_mod_cast hmark f))
+  calc
+    _ = ∑ _e ∈ R, η := by simp [nsmul_eq_mul, mul_comm]
+    _ ≤ _ := (Finset.sum_le_sum (fun e he => hheavy e he)).trans (by simpa using h)
 
 end Green88

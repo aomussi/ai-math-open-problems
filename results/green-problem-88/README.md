@@ -59,22 +59,24 @@ It pins Lean 4.35.0 and Mathlib v4.35.0.
 
 ## Rectangular induction
 
-Take $\eta=2^{-36}$, $L=2^{54}$ and choose a fixed $k\ge L$ so that $(3L/\eta)G(k)\le k^2/32$. Put $\delta=\log 2/\log k$ and $\theta=(2-\delta)/3$. Thus $1/2\le\theta<2/3$, $k^{2-3\theta}=2$,
+Fix a sufficiently large $k\ge4$ with $G(k)/k^2$ small, and choose $\theta$ so that $k^{2-3\theta}=2$. We prove $M(r,s,t)\le2(rst)^\theta$ by induction on $rst$. If $r\le s\le t$ and $r\le k$, then the two-coordinate projection gives $M(r,s,t)\le rs\le 2(rst)^\theta$.
+
+Split each of the three axes into $k$ consecutive blocks. Let $V$ be the product of the three maximum block widths. For a box $e$, let $p_e$ be the product of its three projection sizes divided by $V$, and $m_e=|S_e|/(2V^\theta)$. Compressing the occupied coordinate values and applying induction gives $m_e\le p_e^\theta$, hence $m_e^2\le p_e$. For a fixed fine coordinate value, the other two coarse indices form a chain of at most $2k-1$ distinct pairs. Counting those visits along each axis and using the arithmetic–geometric mean inequality yields
 $$
-2\eta^{\theta-1/3}\le1/32,\qquad 2\eta^{-1/3}L^{\theta-1}\le1/32.
+\sum_e m_e^{2/3}\le\sum_e p_e^{1/3}\le 2k^2.
 $$
-We prove $M(r,s,t)\le 2(rst)^\theta$ by strong induction on $rst$. Coordinates can be replaced by their relative ranks, preserving all strict comparisons. If $r\le s\le t$ and $r\le k$, then $M\le rs$ and
-$$rs/(rst)^\theta\le r^{1-\theta}s^{1-2\theta}\le r^{2-3\theta}\le2.$$
 
-Otherwise divide each axis into $k$ consecutive intervals differing in length by at most one. Let $a,b,c$ be the maximum interval sizes and $V=abc$. For each box $e$, let $u_e,v_e,w_e$ be the numbers of coordinate values used there, divided by $a,b,c$ respectively, and put $p_e=u_ev_ew_e$. Induction gives $|S_e|\le 2V^\theta p_e^\theta$.
+On an axis-parallel line, the union of any $j$ boxes has occupied projection product at most $jV$, strictly below the parent volume. For the $j$ largest masses this gives $j m_{(j)}\le j^\theta$, so the fourth-power sum along the line is at most $1+\int_1^\infty x^{-4/3}\,dx=4$.
 
-For a fixed first-coordinate value the occupied pairs of coarse indices for the other two coordinates form a nondecreasing sequence, with at most $2k-1$ distinct pairs. Thus $\sum_e u_e\le r(2k-1)/a\le2k^2$, and similarly for the other axes. In particular $\sum_e p_e^{1/3}\le2k^2$.
+Choose a representative independently from each block along each axis. Mark a box when every projection contains the corresponding representative, an event of probability at least $m_e^2$. Two marked boxes sharing one coarse index inherit two strict comparisons from points sharing its representative. If all three indices differ, two comparisons always agree in direction. A maximal family of marked boxes with no two on one axis-parallel line is thus 2-comparable and has at most $G(k)$ members. Every mark lies on a line through some selected box, so the marked fourth powers sum to at most $12G(k)$. Expectation yields $\sum_e m_e^6\le12G(k)$.
 
-- Boxes with $p_e\le\eta$ contribute at most $2 V^\theta k^2(2\eta^{\theta-1/3})$.
-- There are at most $2\eta^{-1/3}k^2$ boxes with $p_e>\eta$. While an axis-parallel coarse line contains at least $L$ such remaining boxes, remove a group of exactly $L$. The three projection sizes of the group's union have product at most $LV$, and strictly less than $rst$ since two coordinates are confined to a single interval. Consequently induction applies to the whole group. All groups contribute at most $2 V^\theta k^2(2\eta^{-1/3}L^{\theta-1})$.
-- Let $R$ be the remaining heavy boxes. In each coarse interval on each axis independently choose one actual coordinate uniformly. Mark each box if all three chosen coordinates occur in its three projections. Its marking probability is at least $p_e>\eta$. When two marked boxes share precisely one coarse coordinate, there are points in the two boxes sharing the chosen actual coordinate. Their other two coordinates must be strictly ordered in the same direction, and their distinct coarse indices also have that order. Select marked boxes greedily, deleting those sharing two coarse coordinates with a selected box. Each step removes at most $3L$ boxes, because every coarse axis-parallel line now contains fewer than $L$. The selected boxes form a 2-comparable set in $[k]^3$. With one equal coordinate the preceding argument applies. With none, at least two comparisons agree. Therefore at most $3LG(k)$ boxes can be marked. Expectation gives $|R|\le 3LG(k)/\eta\le k^2/32$. This last part contributes at most $2V^\theta k^2/32$.
-
-Each coefficient is at most $1/32$. Since $r,s,t>k$, we have $a=\lceil r/k\rceil\le2r/k$, and similarly for $b,c$. Thus $V\le8rst/k^3$. Using $8^\theta\le4$ and $k^{2-3\theta}=2$, the three contributions sum to at most $\tfrac34\cdot2(rst)^\theta$. This completes the induction.
+Hölder's inequality gives
+$$
+\sum_e m_e
+\le (2k^2)^{15/16}(12G(k))^{1/16}
+\le k^2/8
+$$
+for a sufficiently large fixed $k$, since $G(k)=o(k^2)$. The rounding bound $V\le8rst/k^3$ and $k^{2-3\theta}=2$ then give $|S|\le2(rst)^\theta$.
 
 ## Removing the leading constant
 

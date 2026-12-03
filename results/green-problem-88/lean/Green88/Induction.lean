@@ -1,6 +1,7 @@
 module
 
 public import Green88.Coarse
+public import Green88.Moments
 public import Green88.Power
 
 @[expose] public section
@@ -73,58 +74,11 @@ private theorem group_volume {k : ℕ} {hk : 0 < k} {w r : Fin 3 → ℕ}
       simpa only [Finset.mem_univ, ite_true] using
         Finset.prod_ite_eq' Finset.univ i (fun _ => B.card)
 
-private theorem sum_light {α : Type*} (E : Finset α) (p q : α → ℝ) {A K θ : ℝ}
-    (hA : 0 ≤ A) (hθ : 1 / 2 ≤ θ) (hp : ∀ e, 0 ≤ p e)
-    (hq : ∀ e, q e ≤ A * (p e) ^ θ)
-    (hsmall : ∀ e ∈ E, p e ≤ eta) (hsum : (∑ e ∈ E, (p e) ^ (1 / 3 : ℝ)) ≤ 2 * K) :
-    (∑ e ∈ E, q e) ≤ A * (K / 32) := by
-  have he : 0 ≤ θ - 1 / 3 := by linarith
-  calc
-    _ ≤ ∑ e ∈ E, (A * eta ^ (θ - 1 / 3)) * (p e) ^ (1 / 3 : ℝ) := by
-      apply Finset.sum_le_sum
-      intro e h
-      refine (hq e).trans ?_
-      have hf := Real.rpow_of_add_eq (hp e) (show θ ≠ 0 by linarith)
-        (show (θ - 1 / 3) + 1 / 3 = θ by ring)
-      rw [hf, mul_assoc]
-      exact mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (hp e) (hsmall e h) he)
-          (Real.rpow_nonneg (hp e) _)) hA
-    _ ≤ (A * eta ^ (θ - 1 / 3)) * (2 * K) := by
-      rw [← Finset.mul_sum]
-      exact mul_le_mul_of_nonneg_left hsum (mul_nonneg hA (Real.rpow_nonneg eta_pos.le _))
-    _ = (A * K) * (2 * eta ^ (θ - 1 / 3)) := by ring
-    _ ≤ A * (K / 32) := by
-      have hK : 0 ≤ K := by
-        have hnn : 0 ≤ ∑ e ∈ E, (p e) ^ (1 / 3 : ℝ) :=
-          Finset.sum_nonneg fun e _ => Real.rpow_nonneg (hp e) _
-        linarith
-      calc
-        _ ≤ (A * K) * (1 / 32) :=
-          mul_le_mul_of_nonneg_left (light_constant hθ) (mul_nonneg hA hK)
-        _ = _ := by ring
-
-private theorem heavy_card {α : Type*} (E : Finset α) (p : α → ℝ) {K : ℝ}
-    (hsum : (∑ e ∈ E, (p e) ^ (1 / 3 : ℝ)) ≤ 2 * K)
-    (hheavy : ∀ e ∈ E, eta ≤ p e) :
-    (E.card : ℝ) ≤ 2 * eta ^ (-(1 / 3 : ℝ)) * K := by
-  have he : 0 < eta ^ (1 / 3 : ℝ) := Real.rpow_pos_of_pos eta_pos _
-  have h : (E.card : ℝ) * eta ^ (1 / 3 : ℝ) ≤ 2 * K := by
-    calc
-      _ = ∑ _e ∈ E, eta ^ (1 / 3 : ℝ) := by simp [nsmul_eq_mul]
-      _ ≤ ∑ e ∈ E, (p e) ^ (1 / 3 : ℝ) :=
-        Finset.sum_le_sum fun e h => Real.rpow_le_rpow eta_pos.le (hheavy e h) (by norm_num)
-      _ ≤ _ := hsum
-  have h' := (le_div_iff₀ he).mpr h
-  convert h' using 1
-  rw [Real.rpow_neg eta_pos.le, div_eq_mul_inv]
-  ring
-
 private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
     (hk : 2 ≤ k) (hrk : ∀ i, k < r i) {θ : ℝ}
     (hθ : 1 / 2 ≤ θ) (hθ' : θ < 2 / 3) (hpow : (k : ℝ) ^ (2 - 3 * θ) = 2)
     (hC : ∀ T : Finset (Fin 3 → Fin k), PairwiseComparable T → T.card ≤ C)
-    (hCsmall : (3 * (groupSize : ℝ) * C) ≤ eta * ((k : ℝ) ^ 2 / 32))
+    (hCsmall : 12 * (C : ℝ) ≤ (2 * (k : ℝ) ^ 2) / (16 : ℝ) ^ (16 : ℕ))
     {S : Finset (Fin 3 → ℕ)} (hS : PairwiseComparable S) (hr : InRectangle r S)
     (ih : ∀ (t : Fin 3 → ℕ) (T : Finset (Fin 3 → ℕ)), volume t < volume r →
       PairwiseComparable T → InRectangle t T → (T.card : ℝ) ≤ 2 * (volume t : ℝ) ^ θ) :
@@ -148,7 +102,9 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
   let p (e : X) := ∏ i, u e i
   let A : ℝ := 2 * V ^ θ
   let K : ℝ := (k : ℝ) ^ 2
-  have hA : 0 ≤ A := by dsimp [A]; positivity
+  have hA : 0 < A := mul_pos (by norm_num) (Real.rpow_pos_of_pos hV _)
+  let mass (e : X) : ℝ := weight e / A
+  have hmass (e : X) : 0 ≤ mass e := div_nonneg (Nat.cast_nonneg _) hA.le
   have hu (e : X) (i : Fin 3) : 0 ≤ u e i := by dsimp [u]; positivity
   have hu1 (e : X) (i : Fin 3) : u e i ≤ 1 := by
     apply (div_le_one (by exact_mod_cast hw i)).2
@@ -181,10 +137,15 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
       rw [mul_comm, div_mul_cancel₀ _ hwidth]
     rw [hpV, Real.mul_rpow hV.le (hp e), ← mul_assoc] at h
     exact h
-  have weight_le (e : X) : weight e ≤ A := by
-    have h := Real.rpow_le_rpow (hp e) (hp1 e) hθ0
-    rw [Real.one_rpow] at h
-    exact (hweight e).trans (by simpa using mul_le_mul_of_nonneg_left h hA)
+  have hmass_sq (e : X) : mass e ^ 2 ≤ p e := by
+    have h : mass e ≤ (p e) ^ θ :=
+      (div_le_iff₀ hA).mpr (by simpa only [mul_comm] using hweight e)
+    calc
+      _ ≤ ((p e) ^ θ) ^ (2 : ℕ) := pow_le_pow_left₀ (hmass e) h 2
+      _ = (p e) ^ (θ * 2) := (Real.rpow_mul_natCast (hp e) θ 2).symm
+      _ ≤ (p e) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_ge' (hp e) (hp1 e)
+        (by norm_num) (by linarith)
+      _ = p e := Real.rpow_one _
   have hsum_axis (i : Fin 3) : (∑ e : X, u e i) ≤ 2 * K := by
     dsimp [u]
     rw [← Finset.sum_div]
@@ -203,21 +164,15 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
       _ ≤ (∑ _i : Fin 3, 2 * K) / 3 :=
         div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => hsum_axis i) (by norm_num)
       _ = _ := by simp [nsmul_eq_mul]
-  let H : Finset X := Finset.univ.filter fun e => eta < p e
-  let J : Finset X := Finset.univ \ H
-  have hpH (e : X) (he : e ∈ H) : eta ≤ p e := (Finset.mem_filter.mp he).2.le
-  have hpJ (e : X) (he : e ∈ J) : p e ≤ eta :=
-    le_of_not_gt fun hh => (Finset.mem_sdiff.mp he).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hh⟩)
-  have subSum (B : Finset X) : (∑ e ∈ B, (p e) ^ (1 / 3 : ℝ)) ≤ 2 * K :=
-    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ B)
-      (fun e _ _ => Real.rpow_nonneg (hp e) _)).trans hpsum
-  have hJ := sum_light J p weight hA hθ hp hweight hpJ (subSum J)
-  have hH := heavy_card H p (subSum H) hpH
-  let cost : ℝ := A * (groupSize : ℝ) ^ (θ - 1)
-  have hcost : 0 ≤ cost := mul_nonneg hA (Real.rpow_nonneg (by positivity) _)
-  have group (B : Finset X) (_hB : B ⊆ H) (x : X) (i : Fin 3) (hBc : B.card = groupSize)
-      (hline : ∀ e ∈ B, ∀ j : Fin 3, j ≠ i → x j = e j) :
-      ∑ e ∈ B, weight e ≤ cost * groupSize := by
+  have hlow : (∑ e : X, mass e ^ (2 / 3 : ℝ)) ≤ 2 * K := by
+    refine (Finset.sum_le_sum fun e _ => ?_).trans hpsum
+    rw [show (2 / 3 : ℝ) = (2 : ℕ) * (1 / 3 : ℝ) by norm_num,
+      Real.rpow_natCast_mul (hmass e)]
+    exact Real.rpow_le_rpow (sq_nonneg _) (hmass_sq e) (by norm_num)
+  have hline_sum (x : X) (i : Fin 3) (B : Finset X) (hB : B ⊆ line Finset.univ x i) :
+      (∑ e ∈ B, mass e) ≤ (B.card : ℝ) ^ θ := by
+    have hline : ∀ e ∈ B, ∀ j : Fin 3, j ≠ i → x j = e j :=
+      fun e he => (mem_line.mp (hB he)).2
     let T := bunch hk0 w S B
     have hT := bunch_subset hk0 w S B
     have hTle (j : Fin 3) : (projection T j).card ≤ r j :=
@@ -227,65 +182,67 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
       have h := bunch_projection_le (hk := hk0) hw hrw hr hline j
       rw [ite_eq_right hj] at h
       exact h.trans_lt (hwr j)
-    have hvol : (volume fun j => (projection T j).card : ℝ) ≤ (groupSize : ℝ) * V := by
-      have h := group_volume (hk := hk0) hw hrw hr hline
-      rw [hBc] at h
+    have hvol : (volume fun j => (projection T j).card : ℝ) ≤ (B.card : ℝ) * V := by
       dsimp only [T, V]
-      exact_mod_cast h
-    have h := (hind T hT hTle ⟨j, hTlt⟩).trans
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) hvol hθ0) (by norm_num))
+      exact_mod_cast group_volume (hk := hk0) hw hrw hr hline
     have hsumT : (T.card : ℝ) = ∑ e ∈ B, weight e := by
       dsimp [T, weight, box]
       rw [card_bunch, Nat.cast_sum]
-    rw [← hsumT]
-    refine h.trans_eq ?_
-    have hL : (0 : ℝ) < groupSize := by exact_mod_cast groupSize_pos
-    rw [Real.mul_rpow hL.le hV.le]
-    dsimp [cost, A]
-    have he : (groupSize : ℝ) ^ θ = (groupSize : ℝ) ^ (θ - 1) * groupSize := by
-      calc
-        _ = (groupSize : ℝ) ^ (θ - 1 + 1) := by rw [sub_add_cancel]
-        _ = _ := by rw [Real.rpow_add hL, Real.rpow_one]
-    rw [he]
-    ring
-  obtain ⟨R, hR, hRline, hHR⟩ := charge_lines groupSize groupSize_pos H weight cost group
-  have hRcard : (R.card : ℝ) ≤ K / 32 := by
-    let E (f : Samples k w) := R.filter fun e => ∀ i, f i (e i) ∈ offsets hk0 w S e i
-    have hmark (f : Samples k w) : (E f).card ≤ 3 * groupSize * C := by
-      let sample (i : Fin 3) (b : Fin k) : ℕ := b.val * w i + (f i b).val
-      have hl (e : X) (he : e ∈ E f) :
-          IsMarked S (fun i => index hk0 (w i)) sample e := by
-        intro i
-        have he' : f i (e i) ∈ offsets hk0 w S e i := (Finset.mem_filter.mp he).2 i
-        obtain ⟨y, hy, hye⟩ := mem_projection.mp (Finset.mem_filter.mp he').2
-        exact ⟨y, (mem_cell.mp hy).1, (mem_cell.mp hy).2, hye⟩
-      exact marked_card_bound hS (fun i => index_mono hk0 (w i))
-        (Finset.filter_subset _ _) hRline hC hl
-    have hRs := sampling_bound hw R (offsets hk0 w S) eta (3 * groupSize * C)
-      (fun e he => by
-        simp_rw [card_offsets hw hrw hr]
-        rw [← Finset.prod_div_distrib]
-        exact hpH e (hR he)) hmark
-    have hRs' : eta * R.card ≤ eta * (K / 32) := hRs.trans (by
-      simpa only [Nat.cast_mul, Nat.cast_ofNat] using hCsmall)
-    exact (mul_le_mul_iff_right₀ eta_pos).mp hRs'
-  have hRsum : (∑ e ∈ R, weight e) ≤ A * (K / 32) := by
+    dsimp [mass]
+    rw [← Finset.sum_div, ← hsumT]
+    apply (div_le_iff₀ hA).mpr
     calc
-      _ ≤ ∑ _e ∈ R, A := Finset.sum_le_sum fun e _ => weight_le e
-      _ = A * R.card := by simp [nsmul_eq_mul, mul_comm]
-      _ ≤ _ := mul_le_mul_of_nonneg_left hRcard hA
-  have hlineTotal : cost * (H.card - R.card : ℕ) ≤ A * (K / 32) := by
+      (T.card : ℝ) ≤ 2 * (volume fun j => (projection T j).card : ℝ) ^ θ :=
+        hind T hT hTle ⟨j, hTlt⟩
+      _ ≤ 2 * ((B.card : ℝ) * V) ^ θ :=
+        mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) hvol hθ0) (by norm_num)
+      _ = (B.card : ℝ) ^ θ * A := by
+        rw [Real.mul_rpow (Nat.cast_nonneg _) hV.le]
+        dsimp [A]
+        ring
+  have hline4 (x : X) (i : Fin 3) :
+      (∑ e ∈ line Finset.univ x i, mass e ^ 4) ≤ 4 :=
+    line_fourth_moment _ mass hmass hθ'.le (hline_sum x i)
+  let E (f : Samples k w) := Finset.univ.filter fun e => ∀ i, f i (e i) ∈ offsets hk0 w S e i
+  have hsample (f : Samples k w) : (∑ e ∈ E f, mass e ^ 4) ≤ 12 * (C : ℝ) := by
+    let sample (i : Fin 3) (b : Fin k) : ℕ := b.val * w i + (f i b).val
+    have hmark (e : X) (he : e ∈ E f) :
+        IsMarked S (fun i => index hk0 (w i)) sample e := by
+      intro i
+      have he' : f i (e i) ∈ offsets hk0 w S e i := (Finset.mem_filter.mp he).2 i
+      obtain ⟨y, hy, hye⟩ := mem_projection.mp (Finset.mem_filter.mp he').2
+      exact ⟨y, (mem_cell.mp hy).1, (mem_cell.mp hy).2, hye⟩
+    have hbound (e : X) (_he : e ∈ E f) (i : Fin 3) :
+        (∑ y ∈ line (E f) e i, mass y ^ 4) ≤ 4 := by
+      refine (Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun y _ _ => by positivity)).trans (hline4 e i)
+      intro y hy
+      exact mem_line.mpr ⟨Finset.mem_univ _, (mem_line.mp hy).2⟩
+    obtain ⟨T, -, hc, h⟩ := select_comparable_weighted (E f) (fun e => mass e ^ 4)
+      (fun e => by positivity) 4 hbound
+      (fun x hx y hy => marked_comparable hS (fun i => index_mono hk0 (w i)) (hmark x hx) (hmark y hy))
+    have hTc : (T.card : ℝ) ≤ C := by exact_mod_cast hC T hc
+    linarith only [h, hTc]
+  have hweighted := sampling_weighted_bound hw Finset.univ (offsets hk0 w S)
+    (fun e => mass e ^ 4) (12 * (C : ℝ)) hsample
+  have hprob (e : X) : (∏ i, ((offsets hk0 w S e i).card : ℝ)) / (∏ i, (w i : ℝ)) = p e := by
+    simp_rw [card_offsets hw hrw hr]
+    rw [← Finset.prod_div_distrib]
+  simp only [hprob] at hweighted
+  have hhigh : (∑ e : X, mass e ^ (6 : ℕ)) ≤ 12 * (C : ℝ) := by
+    refine (Finset.sum_le_sum fun e _ => ?_).trans hweighted
     calc
-      _ ≤ cost * (H.card : ℝ) := mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.sub_le ..) hcost
-      _ ≤ cost * (2 * eta ^ (-(1 / 3 : ℝ)) * K) := mul_le_mul_of_nonneg_left hH hcost
-      _ = (A * K) * (2 * eta ^ (-(1 / 3 : ℝ)) * (groupSize : ℝ) ^ (θ - 1)) := by dsimp [cost]; ring
-      _ ≤ (A * K) * (1 / 32) :=
-        mul_le_mul_of_nonneg_left (line_constant hθ'.le) (mul_nonneg hA (sq_nonneg _))
-      _ = _ := by ring
-  have hsum := Finset.sum_sdiff (f := weight) (Finset.subset_univ H)
-  have hcard : (S.card : ℝ) = (∑ e ∈ J, weight e) + ∑ e ∈ H, weight e :=
-    (sum_cell_card hk0 w S).symm.trans hsum.symm
-  have ht : (S.card : ℝ) ≤ 3 * (A * (K / 32)) := by rw [hcard]; linarith
+      mass e ^ 6 = mass e ^ 2 * mass e ^ 4 := by ring
+      _ ≤ p e * mass e ^ 4 := mul_le_mul_of_nonneg_right (hmass_sq e) (by positivity)
+  have hmasses := sum_of_two_moments (Finset.univ : Finset X) mass hmass (sq_nonneg (k : ℝ))
+    hlow (hhigh.trans hCsmall)
+  have htotal : (S.card : ℝ) = A * ∑ e : X, mass e := by
+    rw [← sum_cell_card hk0 w S, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro e _
+    change weight e = A * (weight e / A)
+    rw [mul_comm, div_mul_cancel₀ _ hA.ne']
+  have ht : (S.card : ℝ) ≤ A * (K / 8) :=
+    htotal.trans_le (mul_le_mul_of_nonneg_left hmasses hA.le)
   have hwidth : V * (k : ℝ) ^ 3 ≤ 8 * (volume r : ℝ) := by
     have h (i : Fin 3) : (w i : ℝ) * k ≤ 2 * (r i : ℝ) := by exact_mod_cast hwk i
     have hp := Finset.prod_le_prod₀ (s := (Finset.univ : Finset (Fin 3)))
@@ -299,10 +256,11 @@ private theorem rectangular_step {k C : ℕ} {r : Fin 3 → ℕ}
   dsimp [A, K] at ht
   nlinarith [Real.rpow_nonneg (Nat.cast_nonneg (volume r)) θ]
 
-theorem rectangular {k C : ℕ} (hk : 2 ≤ k) {θ : ℝ}
+/-- The rectangular induction with the two moment bounds. -/
+theorem rectangular_moments {k C : ℕ} (hk : 2 ≤ k) {θ : ℝ}
     (hθ : 1 / 2 ≤ θ) (hθ' : θ < 2 / 3) (hpow : (k : ℝ) ^ (2 - 3 * θ) = 2)
     (hC : ∀ T : Finset (Fin 3 → Fin k), PairwiseComparable T → T.card ≤ C)
-    (hCsmall : 3 * (groupSize : ℝ) * C ≤ eta * ((k : ℝ) ^ 2 / 32))
+    (hCsmall : 12 * (C : ℝ) ≤ (2 * (k : ℝ) ^ 2) / (16 : ℝ) ^ (16 : ℕ))
     (r : Fin 3 → ℕ) (S : Finset (Fin 3 → ℕ)) (hS : PairwiseComparable S) (hr : InRectangle r S) :
     (S.card : ℝ) ≤ 2 * (volume r : ℝ) ^ θ := by
   suffices h : ∀ m (t : Fin 3 → ℕ), volume t = m → ∀ T : Finset (Fin 3 → ℕ),
@@ -325,5 +283,20 @@ theorem rectangular {k C : ℕ} (hk : 2 ≤ k) {θ : ℝ}
       have hipos : 0 < t i := (Nat.zero_le _).trans_lt (ht x hx i)
       exact hc.trans (small_sorted (by exact_mod_cast hipos) (by exact_mod_cast hij')
         (by exact_mod_cast hjl') (by exact_mod_cast (hmin q).trans hq) hθ hθ'.le hpow)
+
+/-- The earlier density threshold also suffices for the rectangular bound. -/
+theorem rectangular {k C : ℕ} (hk : 2 ≤ k) {θ : ℝ}
+    (hθ : 1 / 2 ≤ θ) (hθ' : θ < 2 / 3) (hpow : (k : ℝ) ^ (2 - 3 * θ) = 2)
+    (hC : ∀ T : Finset (Fin 3 → Fin k), PairwiseComparable T → T.card ≤ C)
+    (hCsmall : 3 * (groupSize : ℝ) * C ≤ eta * ((k : ℝ) ^ 2 / 32))
+    (r : Fin 3 → ℕ) (S : Finset (Fin 3 → ℕ)) (hS : PairwiseComparable S) (hr : InRectangle r S) :
+    (S.card : ℝ) ≤ 2 * (volume r : ℝ) ^ θ := by
+  refine rectangular_moments hk hθ hθ' hpow hC ?_ r S hS hr
+  have he : eta = ((2 : ℝ) ^ (36 : ℕ))⁻¹ := by
+    rw [eta, show (-36 : ℝ) = -((36 : ℕ) : ℝ) by norm_num,
+      Real.rpow_neg (by norm_num), Real.rpow_natCast]
+  rw [he] at hCsmall
+  norm_num [groupSize] at hCsmall ⊢
+  nlinarith only [hCsmall, sq_nonneg (k : ℝ)]
 
 end Green88
