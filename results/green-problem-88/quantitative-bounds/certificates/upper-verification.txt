@@ -1,0 +1,2 @@
+Exponent, pair tests, opposite-mean tests 377177277/200000000 2 6
+Lower-rounded score in units of 1e-14, path triples 861 139207960

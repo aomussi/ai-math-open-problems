@@ -44,6 +44,10 @@ and hence $1/\rho_3<0.64154488533629$. The coordinate files and integer
 checker reproduce the numerical bounds in the revised manuscript.
 [Data and verification instructions](certificate/README.md#cuboid-construction-certificates)
 
+## Entropy formula and quantitative bounds
+
+The [verification materials for the second paper](quantitative-bounds/certificates/README.md) reproduce the certified bounds $1.56004835494<\rho_3\le1.885886385$ and the uniform lower estimate with coefficient $e^{-42}$.
+
 ## Lean 4 formalization
 
 [Source and verification instructions](lean/README.md) accompany the
